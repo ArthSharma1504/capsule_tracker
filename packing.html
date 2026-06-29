@@ -1,0 +1,881 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Packing — Capsule Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f4f1eb;--surface:#fff;--surface2:#f0ede6;--border:#d8d2c8;--accent:#0f766e;--danger:#dc2626;--warn:#d97706;--green:#15803d;--text:#1a1a1a;--muted:#8a8070;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
+  header{background:var(--text);color:#fff;padding:0 28px;height:52px;display:flex;align-items:center;gap:14px;}
+  .logo{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.08em;}
+  .dept-tag{background:var(--accent);color:#fff;font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 10px;border-radius:2px;letter-spacing:.08em;text-transform:uppercase;}
+  .time-display{margin-left:auto;font-family:var(--mono);font-size:12px;color:#888;}
+  main{padding:28px;max-width:1100px;margin:0 auto;}
+  .page-title{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:20px;}
+  .batch-bar{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .batch-bar label{font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:nowrap;}
+  .batch-bar select{flex:1;min-width:200px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:8px 12px;border-radius:4px;outline:none;cursor:pointer;}
+  .batch-bar select:focus{border-color:var(--accent);}
+  .stats-strip{display:none;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:20px;}
+  .stat-box{background:var(--surface);padding:14px 18px;text-align:center;}
+  .stat-box .sv{font-family:var(--mono);font-size:22px;font-weight:600;color:var(--text);line-height:1;margin-bottom:4px;}
+  .stat-box .sv.green{color:var(--accent);}
+  .stat-box .sl{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+  .btn{font-family:var(--mono);font-size:11px;font-weight:600;padding:9px 18px;border-radius:4px;border:none;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;transition:all .15s;white-space:nowrap;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:#0d6460;}
+  .btn-outline{background:none;border:1px solid var(--border);color:var(--muted);}
+  .btn-outline:hover{border-color:var(--text);color:var(--text);}
+  .btn-warn{background:var(--warn);color:#fff;}
+  .btn-warn:hover{background:#b45309;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .form-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:22px 24px;margin-bottom:20px;}
+  .form-card h3{font-family:var(--mono);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+  .lookup-row{display:flex;gap:10px;align-items:flex-end;margin-bottom:18px;flex-wrap:wrap;}
+  .lookup-row .form-group{flex:1;min-width:180px;}
+  .form-group label{display:block;font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px;}
+  .form-group input,.form-group select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:9px 12px;border-radius:4px;outline:none;transition:border-color .15s;}
+  .form-group input:focus,.form-group select:focus{border-color:var(--accent);background:#fff;}
+  .bag-info{background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:14px 16px;margin-bottom:16px;display:none;}
+  .bag-info.show{display:block;}
+  .bag-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;}
+  .bi-item .bi-label{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:3px;}
+  .bi-item .bi-val{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text);}
+  .form-grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-bottom:14px;}
+  .form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:4px;align-items:center;}
+  .dept-action-row{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;}
+  .table-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+  .table-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .table-header h3{font-family:var(--mono);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);}
+  .count-badge{background:var(--accent);color:#fff;font-family:var(--mono);font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;}
+  .tbl-scroll{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;}
+  thead th{font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);background:var(--surface2);white-space:nowrap;}
+  tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+  tbody tr:last-child{border-bottom:none;}
+  tbody tr:hover{background:var(--surface2);}
+  tbody td{padding:11px 14px;font-family:var(--mono);font-size:12px;color:var(--text);}
+  td.muted{color:var(--muted);}
+  .done-cell{color:var(--accent);font-weight:600;}
+  .empty{text-align:center;padding:40px 20px;color:var(--muted);font-family:var(--mono);font-size:12px;}
+  .pending-info{background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:12px 16px;margin-bottom:16px;font-family:var(--mono);font-size:12px;color:#92400e;display:none;}
+  .pending-info.show{display:flex;align-items:center;gap:10px;}
+  #deptNotice{display:none;background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-family:var(--mono);font-size:12px;color:#d97706;}
+  #sealedNotice{display:none;background:#f0fdf4;border:1px solid #86efac;border-radius:6px;padding:14px 18px;margin-bottom:20px;font-family:var(--mono);font-size:12px;color:#15803d;}
+  #toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:#fff;font-family:var(--mono);font-size:12px;padding:11px 18px;border-radius:5px;transform:translateY(60px);opacity:0;transition:all .2s;z-index:999;}
+  #toast.show{transform:translateY(0);opacity:1;}
+  #toast.ok{background:#14532d;}
+  #toast.err{background:#7f1d1d;}
+  .total-box{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .total-box .tl{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+  .total-box .tv{font-family:var(--mono);font-size:20px;font-weight:600;color:var(--accent);}
+  .check-wrap{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--text);cursor:pointer;user-select:none;}
+  .check-wrap input[type="checkbox"]{width:18px;height:18px;cursor:pointer;accent-color:var(--accent);}
+  .tick-cell{display:flex;align-items:center;gap:6px;}
+  .tick-cell input[type="checkbox"]{width:16px;height:16px;cursor:pointer;accent-color:var(--accent);}
+  .pill{font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;letter-spacing:.04em;}
+  .pill-done{background:#dcfce7;color:#15803d;}
+  .pill-pending{background:#fef3c7;color:#92400e;}
+  .pill-surplus{background:#fef3c7;color:#92400e;}
+  .pill-shortage{background:#fee2e2;color:#991b1b;}
+  .pill-exact{background:#dcfce7;color:#15803d;}
+  .loose-box{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .loose-box .tl{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+  .loose-box .tv{font-family:var(--mono);font-size:18px;font-weight:600;}
+  .loose-box .tv.surplus{color:var(--warn);}
+  .loose-box .tv.shortage{color:var(--danger);}
+  .loose-box .tv.exact{color:var(--green);}
+  .bag-gross-ref{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .bag-gross-ref .lbl{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:600;}
+  .bag-gross-ref .val{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--accent);}
+  .bag-gross-ref .note{font-family:var(--mono);font-size:10px;color:var(--muted);}
+  @media(max-width:760px){.form-grid-4{grid-template-columns:1fr 1fr;}.bag-info-grid{grid-template-columns:1fr 1fr;}.stats-strip{grid-template-columns:1fr 1fr;}}
+  .del-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:3px;transition:all .1s;}
+  .del-btn:hover{color:var(--danger);background:#fee2e2;}
+
+  .pool-box{display:none;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:20px;}
+  .pool-item{background:var(--surface);padding:14px 18px;text-align:center;}
+  .pool-item .pl{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:5px;}
+  .pool-item .pv{font-family:var(--mono);font-size:20px;font-weight:600;color:var(--text);line-height:1;}
+  .pool-item .pv.green{color:var(--green);}
+  .pool-item .pv.warn{color:var(--warn);}
+  @media(max-width:760px){.pool-box{grid-template-columns:1fr 1fr 1fr;}}
+  @media(max-width:560px){.pool-box{grid-template-columns:1fr;}}
+
+  .donor-toggle-wrap{margin-bottom:14px;}
+  .donor-panel{background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:14px 16px;margin-bottom:14px;display:none;}
+  .donor-panel.show{display:block;}
+  .dp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .dp-title{font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#92400e;}
+  .dp-hint{font-family:var(--mono);font-size:11px;font-weight:600;}
+  .donor-row{display:grid;grid-template-columns:1fr 140px 32px;gap:8px;margin-bottom:8px;align-items:center;}
+  .donor-row select,.donor-row input{background:#fff;border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:4px;outline:none;}
+  .donor-row select:focus,.donor-row input:focus{border-color:var(--accent);}
+  .dp-final{font-family:var(--mono);font-size:12px;color:#92400e;}
+  .dp-final strong{color:#7c2d12;}
+  @media(max-width:560px){.donor-row{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CAPSULE TRACKER</div>
+  <span class="dept-tag">Packing</span>
+  <div class="time-display" id="clock"></div>
+</header>
+
+<main>
+  <div class="page-title">Packing Department — Box Entry</div>
+
+  <div class="batch-bar">
+    <label>Batch:</label>
+    <select id="batchSelect" onchange="loadBagsForBatch()">
+      <option value="">— Select a batch —</option>
+    </select>
+  </div>
+
+  <div id="deptNotice">✓ Packing marked <strong>complete</strong> for this batch.</div>
+  <div id="sealedNotice">🔒 This batch is <strong>SEALED</strong> — all departments have completed it.</div>
+
+  <div class="pool-box" id="poolBox">
+    <div class="pool-item"><div class="pl">Total Incoming (from Prev. Dept)</div><div class="pv" id="poolIncoming">0.00 kg</div></div>
+    <div class="pool-item"><div class="pl">Consumed / Packed So Far</div><div class="pv green" id="poolConsumed">0.00 kg</div></div>
+    <div class="pool-item"><div class="pl">Loose Quantity (Unboxed Pool)</div><div class="pv warn" id="poolLoose">0.00 kg</div></div>
+  </div>
+
+  <div class="stats-strip" id="statsStrip">
+    <div class="stat-box"><div class="sv green" id="st-entries">0</div><div class="sl">Boxes Logged</div></div>
+    <div class="stat-box"><div class="sv" id="st-pending">0</div><div class="sl">Bags Pending</div></div>
+    <div class="stat-box"><div class="sv green" id="st-completed">0</div><div class="sl">Boxes Completed</div></div>
+    <div class="stat-box"><div class="sv" id="st-kg">0</div><div class="sl">Total Gross Wt (kg)</div></div>
+  </div>
+
+  <div class="pending-info" id="pendingInfo">
+    <span>⏳</span><span id="pendingText">0 bags ready for packing</span>
+    <button class="btn btn-outline" id="moveLooseBtn" style="margin-left:auto;padding:5px 12px;font-size:10px;white-space:nowrap;" onclick="confirmMoveAllToLoose()">Move All Leftovers → Loose</button>
+  </div>
+
+  <div class="form-card" id="mainForm" style="display:none;">
+    <h3>Log Box Entry</h3>
+
+    <div class="lookup-row">
+      <div class="form-group">
+        <label>QC Number</label>
+        <input type="text" id="qcNumber" placeholder="e.g. QC1" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Bag ID / Flag ID (optional)</label>
+        <input type="text" id="bagSearch" placeholder="Type to search bag…" oninput="searchBag()" autocomplete="off">
+      </div>
+      <div class="form-group" style="max-width:260px;">
+        <label>Or Select Bag</label>
+        <select id="bagDropdown" onchange="selectBagFromDropdown()">
+          <option value="">— Bags ready for packing —</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bag-info" id="bagInfo">
+      <div class="bag-info-grid">
+        <div class="bi-item"><div class="bi-label">Bag ID</div><div class="bi-val" id="bi-id">—</div></div>
+        <div class="bi-item"><div class="bi-label">Flag ID</div><div class="bi-val" id="bi-flag">—</div></div>
+        <div class="bi-item"><div class="bi-label">Batch</div><div class="bi-val" id="bi-batch">—</div></div>
+        <div class="bi-item"><div class="bi-label">Last Known Wt. (Net)</div><div class="bi-val" id="bi-wt">—</div></div>
+        <div class="bi-item"><div class="bi-label">Printed Matter</div><div class="bi-val" id="bi-print">—</div></div>
+      </div>
+      <div class="bag-gross-ref" id="bagGrossRef" style="display:none;">
+        <span class="lbl">📦 Bag Gross-Equivalent (Net + Box Wt.)</span>
+        <span class="val" id="bagGrossRefVal">—</span>
+        <span class="note">— reference only, not used in the loose-quantity calculation below</span>
+      </div>
+    </div>
+
+    <div class="form-grid-4">
+      <div class="form-group">
+        <label>Tare Wt. of 100 Capsules (g)</label>
+        <input type="number" id="tareWeight" placeholder="e.g. 10.30" step="0.01" min="0" oninput="calcTotal()">
+      </div>
+      <div class="form-group">
+        <label>Gross Weight (kg)</label>
+        <input type="number" id="grossWeight" placeholder="e.g. 13.39" step="0.01" min="0" oninput="calcTotal()">
+      </div>
+      <div class="form-group">
+        <label>Box Weight (kg)</label>
+        <input type="number" id="boxWeight" placeholder="e.g. 3.09" step="0.01" min="0" oninput="calcTotal()">
+      </div>
+      <div class="form-group">
+        <label>Required Gross Weight (kg)</label>
+        <input type="text" id="totalWeight" placeholder="—" readonly style="background:var(--surface2);opacity:0.85;font-weight:600;color:var(--accent);">
+      </div>
+    </div>
+
+    <div class="total-box">
+      <span class="tl">Required Gross Weight (Tare* + Box Weight):</span>
+      <span class="tv" id="totalWeightBig">— kg</span>
+      <span style="font-family:var(--mono);font-size:10px;color:var(--muted);">*calculated automatically — no manual entry needed</span>
+    </div>
+
+    <div class="loose-box" id="looseBox" style="display:none;">
+      <span class="tl">Loose Quantity (Actual Gross vs. Required Gross):</span>
+      <span class="tv" id="looseWeightVal">—</span>
+      <span class="tv" id="looseCapsulesVal">—</span>
+      <span class="pill" id="loosePill">—</span>
+    </div>
+
+    <div class="donor-toggle-wrap" id="addDonorBtnWrap" style="display:none;">
+      <button type="button" class="btn btn-outline" style="padding:7px 14px;font-size:10px;" onclick="addDonorRow()">+ Take Capsules From Another Bag</button>
+    </div>
+
+    <div class="donor-panel" id="donorPanel">
+      <div class="dp-header">
+        <span class="dp-title">Topping Up From Another Bag</span>
+        <span class="dp-hint" id="donorHint"></span>
+      </div>
+      <div id="donorRows"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="btn btn-outline" style="padding:6px 14px;font-size:10px;" onclick="addDonorRow()">+ Add Another Bag</button>
+        <span class="dp-final">Final Gross After Top-Up: <strong id="finalGrossVal">— kg</strong></span>
+      </div>
+    </div>
+
+
+    <div class="form-actions">
+      <label class="check-wrap">
+        <input type="checkbox" id="boxCompleted">
+        Box Completed
+      </label>
+      <button class="btn btn-outline" onclick="clearForm()">Clear</button>
+      <button class="btn btn-outline" id="cancelEditBtn" onclick="cancelEdit()" style="display:none;">Cancel</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="savePacking()">Save Entry</button>
+    </div>
+
+    <div class="dept-action-row">
+      <button class="btn btn-warn" id="deptCompleteBtn" onclick="confirmDeptComplete()" style="display:none;">✓ Mark Packing Complete</button>
+      <button class="btn btn-outline" id="deptReopenBtn" onclick="deptReopenBatch()" style="display:none;">↩ Re-open Packing</button>
+    </div>
+  </div>
+
+  <div class="table-card" id="bagTable" style="display:none;">
+    <div class="table-header">
+      <h3>Box Packing Log</h3>
+      <span class="count-badge" id="bagCount">0</span>
+      <button class="btn btn-outline" style="margin-left:auto;padding:5px 12px;font-size:10px;" onclick="exportPacking()">↓ Export CSV</button>
+    </div>
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>QC No.</th>
+            <th>Tare Wt. (g)</th>
+            <th>Gross Wt. (kg)</th>
+            <th>Box Wt. (kg)</th>
+            <th>Required Gross Wt. (kg)</th>
+            <th>Loose Qty</th>
+            <th>Bags Used</th>
+            <th>Status</th>
+            <th>Time</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="bagTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<div id="moveLooseModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:8px;padding:28px;width:440px;max-width:95vw;">
+    <h3 style="font-family:var(--mono);font-size:13px;font-weight:600;text-transform:uppercase;color:var(--warn);margin-bottom:14px;">Move All Leftovers to Loose?</h3>
+    <p style="font-size:13px;color:#8a8070;line-height:1.6;" id="moveLooseModalText">This takes the leftover (remaining) weight from every bag still pending in packing and folds it into the batch's Loose Quantity pool. Those bags will then be marked done and removed from the pending list. This cannot be undone automatically.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;">
+      <button onclick="document.getElementById('moveLooseModal').style.display='none'" style="font-family:var(--mono);font-size:11px;padding:9px 18px;border-radius:4px;border:1px solid #d8d2c8;background:none;cursor:pointer;">Cancel</button>
+      <button onclick="moveAllPendingToLoose()" style="font-family:var(--mono);font-size:11px;font-weight:600;padding:9px 18px;border-radius:4px;border:none;background:var(--warn);color:#fff;cursor:pointer;">Yes, Move to Loose</button>
+    </div>
+  </div>
+</div>
+
+<div id="deptCompleteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:8px;padding:28px;width:420px;max-width:95vw;">
+    <h3 style="font-family:var(--mono);font-size:13px;font-weight:600;text-transform:uppercase;color:var(--accent);margin-bottom:14px;">Mark Packing Complete?</h3>
+    <p style="font-size:13px;color:#8a8070;line-height:1.6;">This marks the <strong>Packing</strong> stage as done. When ALL departments complete, the batch will be automatically sealed.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;">
+      <button onclick="document.getElementById('deptCompleteModal').style.display='none'" style="font-family:var(--mono);font-size:11px;padding:9px 18px;border-radius:4px;border:1px solid #d8d2c8;background:none;cursor:pointer;">Cancel</button>
+      <button onclick="deptCloseBatch()" style="font-family:var(--mono);font-size:11px;font-weight:600;padding:9px 18px;border-radius:4px;border:none;background:var(--warn);color:#fff;cursor:pointer;">Yes, Mark Complete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API=''; let allBags=[]; let packingEntries=[]; let selectedBag=null; let currentBatch=null; let editingEntryId=null; let donorRows=[];
+
+function updateClock(){const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+setInterval(updateClock,1000);updateClock();
+
+async function loadBatches(){
+  try{
+    const res=await fetch(`${API}/api/batches`); const batches=await res.json();
+    const sel=document.getElementById('batchSelect'); const cur=sel.value;
+    sel.innerHTML='<option value="">— Select a batch —</option>';
+    batches.forEach(b=>{const opt=document.createElement('option');opt.value=b.batch_id;
+      const tag=b.status==='sealed'?' [SEALED]':b.dept_closed_packing?' [PACKING DONE]':'';
+      opt.textContent=`${b.batch_id}  —  ${b.color||'No color'}${tag}`;
+      if(b.batch_id===cur)opt.selected=true; sel.appendChild(opt);});
+    if(cur&&batches.find(b=>b.batch_id===cur))loadBagsForBatch(); else if(cur)sel.value='';
+  }catch(e){toast('Cannot reach server','err');}
+}
+
+async function loadBagsForBatch(){
+  const batchId=document.getElementById('batchSelect').value;
+  if(!batchId){['mainForm','bagTable','statsStrip'].forEach(id=>document.getElementById(id).style.display='none');return;}
+  try{
+    const [bRes,bagRes,peRes]=await Promise.all([
+      fetch(`${API}/api/batches`),
+      fetch(`${API}/api/bags?batch_id=${batchId}`),
+      fetch(`${API}/api/packing-entries?batch_id=${batchId}`)
+    ]);
+    const batches=await bRes.json(); currentBatch=batches.find(b=>b.batch_id===batchId)||null;
+    allBags=await bagRes.json(); packingEntries=await peRes.json();
+    updateDeptUI(); populateBagDropdown(); renderTable(); renderStats(); renderBagPool();
+    document.getElementById('mainForm').style.display='block';
+    document.getElementById('bagTable').style.display='block';
+    document.getElementById('statsStrip').style.display='grid';
+    document.getElementById('poolBox').style.display='grid';
+  }catch(e){toast('Error loading data','err');}
+}
+
+// Bag Pool: tracks the total weight that arrived from the previous department for this
+// batch, how much has been consumed into boxes so far, and how much is still sitting
+// loose/unassigned. This updates live every time a bag's remaining_weight changes
+// (i.e. every time a box is saved, edited, or deleted).
+function renderBagPool(){
+  const totalIncoming = allBags.reduce((a,b)=>{
+    const netWt = parseFloat(b.weight_after_sorting ?? b.weight_after_printing ?? b.weight_after_asm ?? b.weight_production ?? 0) || 0;
+    return a + netWt;
+  }, 0);
+  const pendingLoose = allBags
+    .filter(b=>b.stage==='packing')
+    .reduce((a,b)=>a+(parseFloat(b.remaining_weight)||0),0);
+  // Persisted loose pool: leftovers already swept in via "Move All Leftovers → Loose".
+  const bankedLoose = parseFloat(currentBatch&&currentBatch.loose_quantity_kg||0)||0;
+  const loosePool = pendingLoose + bankedLoose;
+  const consumed = Math.max(0, totalIncoming - loosePool);
+  document.getElementById('poolIncoming').textContent = totalIncoming.toFixed(2)+' kg';
+  document.getElementById('poolConsumed').textContent = consumed.toFixed(2)+' kg';
+  document.getElementById('poolLoose').textContent = loosePool.toFixed(2)+' kg'
+    + (bankedLoose>0.001 ? ` (banked ${bankedLoose.toFixed(2)} kg)` : '');
+}
+
+function updateDeptUI(){
+  if(!currentBatch)return;
+  const sealed=currentBatch.status==='sealed'; const deptDone=currentBatch.dept_closed_packing; const locked=sealed||deptDone;
+  document.getElementById('deptNotice').style.display=(deptDone&&!sealed)?'block':'none';
+  document.getElementById('sealedNotice').style.display=sealed?'block':'none';
+  document.getElementById('deptCompleteBtn').style.display=!locked?'inline-flex':'none';
+  document.getElementById('deptReopenBtn').style.display=(deptDone&&!sealed)?'inline-flex':'none';
+  document.getElementById('saveBtn').disabled = locked;
+}
+
+function renderStats(){
+  const pending=allBags.filter(b=>b.stage==='packing').length;
+  const pi=document.getElementById('pendingInfo');
+  if(pending>0){document.getElementById('pendingText').textContent=pending+' bag'+(pending>1?'s':'')+' ready for packing';pi.classList.add('show');}
+  else pi.classList.remove('show');
+  const locked = currentBatch && (currentBatch.status==='sealed' || currentBatch.dept_closed_packing);
+  document.getElementById('moveLooseBtn').style.display = (pending>0 && !locked) ? 'inline-flex' : 'none';
+  document.getElementById('st-entries').textContent=packingEntries.length;
+  document.getElementById('st-pending').textContent=pending;
+  const completed=packingEntries.filter(e=>e.box_completed).length;
+  document.getElementById('st-completed').textContent=completed;
+  const totalKg=packingEntries.reduce((a,e)=>a+(parseFloat(e.total_weight)||0),0);
+  document.getElementById('st-kg').textContent=totalKg.toFixed(2);
+}
+
+function populateBagDropdown(){
+  const sel=document.getElementById('bagDropdown');
+  const pending=allBags.filter(b=>b.stage==='packing');
+  sel.innerHTML='<option value="">— Bags ready for packing —</option>';
+  pending.forEach(b=>{const o=document.createElement('option');o.value=b.bag_id;
+    const remaining=parseFloat(b.remaining_weight||0).toFixed(2);
+    o.textContent=`${b.bag_id} (${remaining} kg)${b.flag_id?' '+b.flag_id:''}`;
+    sel.appendChild(o);
+  });
+}
+
+function searchBag(){const q=document.getElementById('bagSearch').value.trim().toLowerCase();if(!q){hideBagInfo();return;}
+  const found=allBags.find(b=>(b.bag_id.toLowerCase()===q||(b.flag_id||'').toLowerCase()===q)&&b.stage==='packing');
+  if(found)selectBag(found); else hideBagInfo();}
+function selectBagFromDropdown(){const bagId=document.getElementById('bagDropdown').value;if(!bagId){hideBagInfo();return;}const found=allBags.find(b=>b.bag_id===bagId);if(found)selectBag(found);}
+function selectBag(bag){
+  selectedBag=bag;
+  donorRows=[];
+  document.getElementById('bi-id').textContent=bag.bag_id;
+  document.getElementById('bi-flag').textContent=bag.flag_id||'—';
+  document.getElementById('bi-batch').textContent=bag.batch_id;
+  const refWt=bag.weight_after_sorting??bag.weight_after_printing??bag.weight_after_asm??bag.weight_production;
+  document.getElementById('bi-wt').textContent=refWt?refWt+' kg':'—';
+  document.getElementById('bi-print').textContent=bag.printed_matter||'—';
+  document.getElementById('bagInfo').classList.add('show');
+  updateBagGrossRef();
+  renderDonorPanel();
+  calcTotal();
+}
+function hideBagInfo(){
+  selectedBag=null;
+  donorRows=[];
+  document.getElementById('bagInfo').classList.remove('show');
+  document.getElementById('bagGrossRef').style.display='none';
+  renderDonorPanel();
+  calcTotal();
+}
+
+// ── Donor bags (top-up from another bag) ─────────────────────────────────────
+// When the primary bag doesn't have enough capsules to reach the Required Gross
+// Weight, the operator pulls extra capsules from one or more OTHER bags in the
+// previous-dept pool. Each donor's weight_taken gets deducted from that bag's
+// remaining_weight on save (via the bags_composition mechanism already
+// supported server-side), which is what drives the Loose Quantity pool counter.
+function donorRowHTML(idx, row){
+  const primaryId = selectedBag ? selectedBag.bag_id : null;
+  const usedByOthers = new Set(donorRows.map((r,i)=>i!==idx?r.bag_id:null).filter(Boolean));
+  const options = allBags.filter(b=>
+    b.stage==='packing' &&
+    parseFloat(b.remaining_weight||0)>0.001 &&
+    b.bag_id!==primaryId &&
+    !usedByOthers.has(b.bag_id)
+  );
+  const optHtml = options.map(b=>{
+    const sel = row.bag_id===b.bag_id ? ' selected' : '';
+    return `<option value="${b.bag_id}"${sel}>${b.bag_id} (${parseFloat(b.remaining_weight).toFixed(2)} kg avail)</option>`;
+  }).join('');
+  const currentMissing = row.bag_id && !options.find(b=>b.bag_id===row.bag_id)
+    ? `<option value="${row.bag_id}" selected>${row.bag_id}</option>` : '';
+  return `<div class="donor-row">
+    <select onchange="updateDonorRow(${idx},'bag_id',this.value)">
+      <option value="">— Select donor bag —</option>
+      ${currentMissing}${optHtml}
+    </select>
+    <input type="number" step="0.01" min="0" value="${row.weight_taken||''}" placeholder="kg to take" oninput="updateDonorRow(${idx},'weight_taken',this.value)">
+    <button type="button" class="del-btn" onclick="removeDonorRow(${idx})" title="Remove">✕</button>
+  </div>`;
+}
+
+function renderDonorPanel(){
+  const addBtnWrap=document.getElementById('addDonorBtnWrap');
+  const panel=document.getElementById('donorPanel');
+  addBtnWrap.style.display = selectedBag ? 'block' : 'none';
+  if(!donorRows.length){
+    panel.classList.remove('show');
+    document.getElementById('donorRows').innerHTML='';
+  } else {
+    panel.classList.add('show');
+    document.getElementById('donorRows').innerHTML = donorRows.map((r,i)=>donorRowHTML(i,r)).join('');
+  }
+  updateDonorHint();
+}
+
+function addDonorRow(){
+  if(!selectedBag){toast('Select a primary bag first','err');return;}
+  const tare=parseFloat(document.getElementById('tareWeight').value);
+  const box=parseFloat(document.getElementById('boxWeight').value);
+  const gross=parseFloat(document.getElementById('grossWeight').value)||0;
+  let prefill='';
+  if(!isNaN(tare)&&!isNaN(box)){
+    const required=tare+box;
+    const alreadyDonor=donorRows.reduce((a,r)=>a+(parseFloat(r.weight_taken)||0),0);
+    const shortfall=required-(gross+alreadyDonor);
+    if(shortfall>0.001) prefill=shortfall.toFixed(2);
+  }
+  donorRows.push({bag_id:'', weight_taken:prefill});
+  renderDonorPanel();
+}
+function updateDonorRow(idx,field,value){
+  donorRows[idx][field]=value;
+  renderDonorPanel();
+  calcTotal();
+}
+function removeDonorRow(idx){
+  donorRows.splice(idx,1);
+  renderDonorPanel();
+  calcTotal();
+}
+function donorsTotalKg(){
+  return donorRows.reduce((a,r)=>a+(parseFloat(r.weight_taken)||0),0);
+}
+function updateDonorHint(){
+  const hint=document.getElementById('donorHint');
+  const finalEl=document.getElementById('finalGrossVal');
+  if(!hint) return;
+  const tare=parseFloat(document.getElementById('tareWeight').value);
+  const box=parseFloat(document.getElementById('boxWeight').value);
+  const gross=parseFloat(document.getElementById('grossWeight').value)||0;
+  const donors=donorsTotalKg();
+  if(finalEl) finalEl.textContent = donors>0 ? (gross+donors).toFixed(2)+' kg' : '— kg';
+  if(isNaN(tare)||isNaN(box)){hint.textContent='';return;}
+  const required=tare+box;
+  const stillShort=required-(gross+donors);
+  if(stillShort>0.001){
+    hint.textContent=`Still short by ${stillShort.toFixed(2)} kg`;
+    hint.style.color='var(--danger)';
+  } else {
+    hint.textContent = donors>0 ? 'Shortfall covered ✓' : '';
+    hint.style.color='var(--green)';
+  }
+}
+
+// Bag Gross-Equivalent Weight = Bag's Net Weight (from sorting/previous dept) + Box Weight.
+// Shown purely as reference info next to the selected bag — it is NOT used in the loose-quantity formula,
+// which compares Actual Gross Weight against Required Gross Weight (Tare + Box Weight) only.
+function updateBagGrossRef(){
+  const refBox=document.getElementById('bagGrossRef');
+  if(!selectedBag){refBox.style.display='none';return;}
+  const netWt=parseFloat(selectedBag.weight_after_sorting??selectedBag.weight_after_printing??selectedBag.weight_after_asm??selectedBag.weight_production);
+  const box=parseFloat(document.getElementById('boxWeight').value);
+  if(isNaN(netWt)){refBox.style.display='none';return;}
+  refBox.style.display='flex';
+  if(isNaN(box)){document.getElementById('bagGrossRefVal').textContent=netWt.toFixed(2)+' kg (net only — enter Box Weight to convert)';return;}
+  const grossEquiv=netWt+box;
+  document.getElementById('bagGrossRefVal').textContent=grossEquiv.toFixed(2)+' kg';
+}
+
+// Required Gross Weight = Tare Weight + Box Weight (as entered).
+// Loose quantity now compares the EFFECTIVE gross weight (what the operator weighed,
+// PLUS whatever was topped up from donor bags) against the required gross weight —
+// so once a shortfall is fully covered by donor capsules, the entry reads as exact.
+function calcTotal(){
+  const tare=parseFloat(document.getElementById('tareWeight').value);
+  const box=parseFloat(document.getElementById('boxWeight').value);
+  const grossRaw=parseFloat(document.getElementById('grossWeight').value);
+  const donors=donorsTotalKg();
+  const totalEl=document.getElementById('totalWeight');
+  const totalBig=document.getElementById('totalWeightBig');
+  const looseBox=document.getElementById('looseBox');
+
+  updateBagGrossRef();
+  updateDonorHint();
+
+  if(isNaN(tare)||isNaN(box)){
+    totalEl.value='';totalBig.textContent='— kg';
+    looseBox.style.display='none';
+    return;
+  }
+  const required=tare+box;
+  totalEl.value=required.toFixed(2);
+  totalBig.textContent=required.toFixed(2)+' kg';
+
+  // Loose quantity: compare Effective Gross Weight (raw + donor top-up) vs Required Gross Weight.
+  // Always shown as a positive number with a Surplus / Shortage / Exact label — never negative.
+  if(isNaN(grossRaw)){
+    looseBox.style.display='none';
+    return;
+  }
+  const effectiveGross=grossRaw+donors;
+  looseBox.style.display='flex';
+  const diff=effectiveGross-required; // +ve => actual is heavier than required (surplus), -ve => lighter (shortage)
+  const looseWeight=Math.abs(diff);
+  const looseCapsules = tare>0 ? (looseWeight/tare)*100 : 0;
+
+  const weightEl=document.getElementById('looseWeightVal');
+  const capsEl=document.getElementById('looseCapsulesVal');
+  const pillEl=document.getElementById('loosePill');
+
+  if(looseWeight<0.001){
+    weightEl.textContent='0.00 kg';
+    capsEl.textContent='0 pcs';
+    pillEl.textContent='✓ Exact';
+    pillEl.className='pill pill-exact';
+    weightEl.className='tv exact';
+  } else if(diff>0){
+    weightEl.textContent=looseWeight.toFixed(3)+' kg';
+    capsEl.textContent=Math.round(looseCapsules).toLocaleString()+' pcs';
+    pillEl.textContent='Surplus';
+    pillEl.className='pill pill-surplus';
+    weightEl.className='tv surplus';
+  } else {
+    weightEl.textContent=looseWeight.toFixed(3)+' kg';
+    capsEl.textContent=Math.round(looseCapsules).toLocaleString()+' pcs';
+    pillEl.textContent='Shortage';
+    pillEl.className='pill pill-shortage';
+    weightEl.className='tv shortage';
+  }
+}
+
+async function savePacking(){
+  const batchId=document.getElementById('batchSelect').value;
+  if(!batchId){toast('Select a batch first','err');return;}
+  const qcNumber=document.getElementById('qcNumber').value.trim();
+  if(!qcNumber){toast('QC Number is required','err');return;}
+
+  const tareWeight=parseFloat(document.getElementById('tareWeight').value);
+  const grossRaw=parseFloat(document.getElementById('grossWeight').value);
+  const boxWeight=parseFloat(document.getElementById('boxWeight').value);
+
+  if(isNaN(tareWeight)){toast('Tare weight of 100 capsules is required','err');return;}
+  if(isNaN(grossRaw)){toast('Gross weight is required','err');return;}
+  if(isNaN(boxWeight)){toast('Box weight is required','err');return;}
+
+  // Donor rows: capsules pulled from other bags in the pool to top up this box.
+  // Validate each row before building the composition payload.
+  const donors=[];
+  for(const r of donorRows){
+    const wt=parseFloat(r.weight_taken);
+    if(!r.bag_id && (isNaN(wt)||wt<=0)) continue; // empty row, skip silently
+    if(!r.bag_id){toast('Select a donor bag for every top-up row (or remove the empty row)','err');return;}
+    if(isNaN(wt)||wt<=0){toast(`Enter how much weight to take from ${r.bag_id}`,'err');return;}
+    const donorBag=allBags.find(b=>b.bag_id===r.bag_id);
+    const available=donorBag?parseFloat(donorBag.remaining_weight||0):0;
+    // When editing an entry that already drew from this same donor, that amount is
+    // still "available" to re-allocate — the server re-credits it before applying.
+    const alreadyTakenInThisEntry = editingEntryId ? (editEntryDonorBaseline[r.bag_id]||0) : 0;
+    if(wt>available+alreadyTakenInThisEntry+0.0005){
+      toast(`Only ${(available+alreadyTakenInThisEntry).toFixed(2)} kg available in ${r.bag_id}`,'err');
+      return;
+    }
+    donors.push({bag_id:r.bag_id, weight_taken:wt});
+  }
+
+  const donorsTotal=donors.reduce((a,d)=>a+d.weight_taken,0);
+  const effectiveGross=grossRaw+donorsTotal; // final, true weight of the packed box
+  const totalWeight=tareWeight+boxWeight;
+  const boxCompleted=document.getElementById('boxCompleted').checked;
+
+  // Loose quantity: Effective Gross Weight vs Required Gross Weight — always stored as a
+  // non-negative magnitude plus a direction label (surplus / shortage / exact).
+  const diff=effectiveGross-totalWeight;
+  const looseWeight=Math.abs(diff);
+  const looseCapsules = tareWeight>0 ? (looseWeight/tareWeight)*100 : 0;
+  const looseStatus = looseWeight<0.001 ? 'exact' : (diff>0 ? 'surplus' : 'shortage');
+
+  // Build the bag composition: the primary bag contributes whatever was actually
+  // weighed out of it (raw gross − box weight), plus any donor bags topped up the rest.
+  // This is what actually deducts from each bag's remaining_weight (the pool).
+  const composition=[];
+  if(selectedBag){
+    const primaryTaken=grossRaw-boxWeight;
+    if(primaryTaken<0){toast('Gross weight must be at least the box weight','err');return;}
+    if(primaryTaken>0.0001){
+      const available=parseFloat(selectedBag.remaining_weight||0);
+      const alreadyTakenInThisEntry = editingEntryId ? (editEntryDonorBaseline[selectedBag.bag_id]||0) : 0;
+      if(primaryTaken>available+alreadyTakenInThisEntry+0.0005){
+        toast(`Only ${(available+alreadyTakenInThisEntry).toFixed(2)} kg available in ${selectedBag.bag_id}`,'err');
+        return;
+      }
+      composition.push({bag_id:selectedBag.bag_id, weight_taken:primaryTaken});
+    }
+  }
+  composition.push(...donors);
+
+  const payload={
+    batch_id:batchId,
+    qc_number:qcNumber,
+    bag_id: selectedBag ? selectedBag.bag_id : null,
+    tare_weight:tareWeight,
+    gross_weight:effectiveGross,
+    box_weight:boxWeight,
+    total_weight:totalWeight,
+    loose_weight:looseWeight,
+    loose_capsules:Math.round(looseCapsules),
+    loose_status:looseStatus,
+    box_completed:boxCompleted
+  };
+  if(composition.length) payload.bags_composition=composition;
+
+  const btn=document.getElementById('saveBtn'); btn.disabled=true; const originalText=btn.textContent; btn.textContent=editingEntryId?'Updating…':'Saving…';
+  try{
+    const method=editingEntryId?'PATCH':'POST';
+    const url=editingEntryId?`${API}/api/packing-entries/${editingEntryId}`:`${API}/api/packing-entries`;
+    const res=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!res.ok){const e=await res.json();toast(e.error||'Save failed','err');return;}
+    toast(editingEntryId?'Entry updated ✓':'Entry saved ✓','ok');
+    editingEntryId=null;
+    clearForm(); await loadBagsForBatch();
+  }catch(e){toast('Server error','err');}
+  finally{btn.textContent=originalText; updateDeptUI();}
+}
+
+// When an existing multi-bag entry is opened for edit, this captures how much was
+// originally taken from each bag in that entry — so re-validation during the edit
+// correctly treats that amount as still "available" (the server credits it back
+// before reapplying), instead of double-counting it as already consumed.
+let editEntryDonorBaseline={};
+
+function parseCompositionStr(str){
+  const out=[];
+  (str||'').split(';').forEach(seg=>{
+    seg=seg.trim(); if(!seg) return;
+    const idx=seg.indexOf(':');
+    if(idx===-1) return;
+    const bagId=seg.slice(0,idx).trim();
+    const wt=parseFloat(seg.slice(idx+1).replace('kg','').trim());
+    if(bagId && !isNaN(wt)) out.push({bag_id:bagId, weight_taken:wt});
+  });
+  return out;
+}
+
+function editEntry(id){
+  const e=packingEntries.find(x=>x.id===id);
+  if(!e)return;
+  editingEntryId=id;
+  document.getElementById('qcNumber').value=e.qc_number||'';
+  document.getElementById('tareWeight').value=e.tare_weight??'';
+  document.getElementById('boxWeight').value=e.box_weight??'';
+  document.getElementById('boxCompleted').checked=!!e.box_completed;
+
+  const parts=parseCompositionStr(e.bags_composition);
+  editEntryDonorBaseline={};
+  parts.forEach(p=>{editEntryDonorBaseline[p.bag_id]=(editEntryDonorBaseline[p.bag_id]||0)+p.weight_taken;});
+
+  const primaryPart = parts.find(p=>p.bag_id===e.bag_id) || parts[0] || null;
+  selectedBag = e.bag_id ? (allBags.find(b=>b.bag_id===e.bag_id)||null) : null;
+  donorRows = parts.filter(p=>!primaryPart || p.bag_id!==primaryPart.bag_id)
+                    .map(p=>({bag_id:p.bag_id, weight_taken:p.weight_taken}));
+
+  const donorsTotal=donorRows.reduce((a,r)=>a+(parseFloat(r.weight_taken)||0),0);
+  const storedGross=parseFloat(e.gross_weight)||0;
+  const rawGross=Math.max(0, storedGross-donorsTotal);
+  document.getElementById('grossWeight').value=rawGross.toFixed(2);
+
+  if(selectedBag){
+    document.getElementById('bagDropdown').value=selectedBag.bag_id;
+    document.getElementById('bi-id').textContent=selectedBag.bag_id;
+    document.getElementById('bi-flag').textContent=selectedBag.flag_id||'—';
+    document.getElementById('bi-batch').textContent=selectedBag.batch_id;
+    const refWt=selectedBag.weight_after_sorting??selectedBag.weight_after_printing??selectedBag.weight_after_asm??selectedBag.weight_production;
+    document.getElementById('bi-wt').textContent=refWt?refWt+' kg':'—';
+    document.getElementById('bi-print').textContent=selectedBag.printed_matter||'—';
+    document.getElementById('bagInfo').classList.add('show');
+  }
+
+  renderDonorPanel();
+  calcTotal();
+  document.getElementById('cancelEditBtn').style.display='inline-flex';
+  document.getElementById('saveBtn').textContent='Update Entry';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function cancelEdit(){editingEntryId=null;editEntryDonorBaseline={};clearForm();}
+
+async function deleteEntry(id){
+  if(!confirm('Delete this packing entry?'))return;
+  try{await fetch(`${API}/api/packing-entries/${id}`,{method:'DELETE'});toast('Entry deleted','ok');await loadBagsForBatch();}
+  catch(e){toast('Error deleting','err');}
+}
+
+function clearForm(){
+  selectedBag=null;
+  editingEntryId=null;
+  editEntryDonorBaseline={};
+  donorRows=[];
+  document.getElementById('cancelEditBtn').style.display='none';
+  document.getElementById('saveBtn').textContent='Save Entry';
+  ['bagSearch','qcNumber','tareWeight','grossWeight','boxWeight','totalWeight'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('bagDropdown').value='';
+  document.getElementById('bagInfo').classList.remove('show');
+  document.getElementById('bagGrossRef').style.display='none';
+  document.getElementById('looseBox').style.display='none';
+  document.getElementById('boxCompleted').checked=false;
+  document.getElementById('totalWeightBig').textContent='— kg';
+  renderDonorPanel();
+}
+
+function renderTable(){
+  document.getElementById('bagCount').textContent=packingEntries.length;
+  const tbody=document.getElementById('bagTbody');
+  if(!packingEntries.length){tbody.innerHTML='<tr><td colspan="10" class="empty">No entries yet — fill in the form above</td></tr>';return;}
+  tbody.innerHTML=packingEntries.map(e=>{
+    const statusPill = e.box_completed ? '<span class="pill pill-done">✓ Completed</span>' : '<span class="pill pill-pending">Pending</span>';
+    let loosePill = '<span class="pill pill-exact">✓ Exact</span>';
+    const looseWeight = parseFloat(e.loose_weight)||0;
+    const looseCaps = parseInt(e.loose_capsules,10)||0;
+    if(e.loose_status==='surplus'){
+      loosePill = `<span class="pill pill-surplus">Surplus ${looseWeight.toFixed(3)}kg / ${looseCaps.toLocaleString()}pcs</span>`;
+    } else if(e.loose_status==='shortage'){
+      loosePill = `<span class="pill pill-shortage">Shortage ${looseWeight.toFixed(3)}kg / ${looseCaps.toLocaleString()}pcs</span>`;
+    }
+    // Bags composition: which bags contributed to this box and how much from each
+    let compositionCell = '—';
+    if(e.bags_composition){
+      const parts=parseCompositionStr(e.bags_composition);
+      if(parts.length){
+        compositionCell=parts.map(p=>`<span style="display:block;white-space:nowrap;">${p.bag_id}: ${p.weight_taken.toFixed(2)} kg</span>`).join('');
+      }
+    } else if(e.bag_id){
+      compositionCell=`<span>${e.bag_id}</span>`;
+    }
+    return `
+    <tr>
+      <td><strong>${e.qc_number||'—'}</strong></td>
+      <td class="muted">${e.tare_weight??'—'}</td>
+      <td class="muted">${e.gross_weight??'—'}</td>
+      <td class="muted">${e.box_weight??'—'}</td>
+      <td class="done-cell">${e.total_weight??'—'}</td>
+      <td>${loosePill}</td>
+      <td style="font-size:11px;">${compositionCell}</td>
+      <td>${statusPill}</td>
+      <td class="muted">${e.packed_at?.slice(11,16)||'—'}</td>
+      <td>
+        <button class="del-btn" onclick="editEntry('${e.id}')" title="Edit">✎</button>
+        <button class="del-btn" onclick="deleteEntry('${e.id}')" title="Delete">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function confirmMoveAllToLoose(){
+  const pending=allBags.filter(b=>b.stage==='packing');
+  if(!pending.length){toast('No pending bags to move','err');return;}
+  const totalLeftover=pending.reduce((a,b)=>a+(parseFloat(b.remaining_weight)||0),0);
+  document.getElementById('moveLooseModalText').textContent=
+    `This takes the leftover weight from ${pending.length} pending bag${pending.length>1?'s':''} `+
+    `(${totalLeftover.toFixed(2)} kg total) and folds it into the batch's Loose Quantity pool. `+
+    `Those bags will then be marked done and removed from the pending list. This cannot be undone automatically.`;
+  document.getElementById('moveLooseModal').style.display='flex';
+}
+async function moveAllPendingToLoose(){
+  document.getElementById('moveLooseModal').style.display='none';
+  try{
+    const res=await fetch(`${API}/api/batches/${currentBatch.batch_id}/move-pending-to-loose`,{
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({})
+    });
+    const data=await res.json();
+    if(!res.ok){toast(data.error||'Failed to move leftovers','err');return;}
+    if(data.moved_bags>0){
+      toast(`Moved ${data.moved_weight.toFixed(2)} kg from ${data.moved_bags} bag${data.moved_bags>1?'s':''} to Loose`,'ok');
+    }else{
+      toast('No pending bags to move','err');
+    }
+    await loadBagsForBatch();
+  }catch(e){toast('Cannot reach server','err');}
+}
+function confirmDeptComplete(){document.getElementById('deptCompleteModal').style.display='flex';}
+async function deptCloseBatch(){
+  if(!currentBatch)return; document.getElementById('deptCompleteModal').style.display='none';
+  try{const res=await fetch(`${API}/api/batches/${currentBatch.batch_id}/dept-close`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dept:'packing'})});
+  const data=await res.json(); currentBatch=data;
+  if(data.status==='sealed')toast('Batch SEALED — all depts complete! 🔒','ok'); else toast('Packing marked complete ✓','ok');
+  updateDeptUI(); loadBatches();}catch(e){toast('Server error','err');}
+}
+async function deptReopenBatch(){
+  if(!currentBatch)return;
+  try{const res=await fetch(`${API}/api/batches/${currentBatch.batch_id}/dept-reopen`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dept:'packing'})});
+  const data=await res.json(); currentBatch=data; toast('Packing re-opened ✓','ok'); updateDeptUI();}catch(e){toast('Server error','err');}
+}
+
+function exportPacking(){
+  const bid=document.getElementById('batchSelect').value;
+  const url=`${API}/api/export/packing-csv${bid?'?batch_id='+bid:''}`;
+  window.open(url,'_blank');
+}
+
+let toastTimer;
+function toast(msg,type='ok'){const el=document.getElementById('toast');el.textContent=msg;el.className='show '+type;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className='',3500);}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')savePacking();});
+setInterval(()=>{if(document.getElementById('batchSelect').value)loadBagsForBatch();},20000);
+
+loadBatches();
+</script>
+</body>
+</html>

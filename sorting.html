@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorting — Capsule Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f4f1eb;--surface:#fff;--surface2:#f0ede6;--border:#d8d2c8;--accent:#d97706;--danger:#dc2626;--warn:#d97706;--green:#15803d;--text:#1a1a1a;--muted:#8a8070;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
+  header{background:var(--text);color:#fff;padding:0 28px;height:52px;display:flex;align-items:center;gap:14px;}
+  .logo{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.08em;}
+  .dept-tag{background:var(--accent);color:#fff;font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 10px;border-radius:2px;letter-spacing:.08em;text-transform:uppercase;}
+  .time-display{margin-left:auto;font-family:var(--mono);font-size:12px;color:#888;}
+  main{padding:28px;max-width:900px;margin:0 auto;}
+  .page-title{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px;}
+  .flow-hint{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:20px;}
+  .flow-hint span{color:var(--accent);font-weight:600;}
+  .batch-bar{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .batch-bar label{font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:nowrap;}
+  .batch-bar select{flex:1;min-width:200px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:8px 12px;border-radius:4px;outline:none;}
+  .batch-bar select:focus{border-color:var(--accent);}
+  .btn{font-family:var(--mono);font-size:11px;font-weight:600;padding:9px 18px;border-radius:4px;border:none;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;transition:all .15s;white-space:nowrap;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:#b45309;}
+  .btn-outline{background:none;border:1px solid var(--border);color:var(--muted);}
+  .btn-outline:hover{border-color:var(--text);color:var(--text);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .form-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:22px 24px;margin-bottom:20px;}
+  .form-card h3{font-family:var(--mono);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+  .lookup-row{display:flex;gap:10px;align-items:flex-end;margin-bottom:18px;}
+  .lookup-row .form-group{flex:1;}
+  .form-group label{display:block;font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px;}
+  .form-group input,.form-group select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:9px 12px;border-radius:4px;outline:none;transition:border-color .15s;}
+  .form-group input:focus,.form-group select:focus{border-color:var(--accent);background:#fff;}
+  .bag-info{background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:14px 16px;margin-bottom:16px;display:none;}
+  .bag-info.show{display:block;}
+  .bag-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;}
+  .bi-item .bi-label{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:3px;}
+  .bi-item .bi-val{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text);}
+  .asm-skip-notice{background:#fff7ed;border:1px solid #fdba74;border-radius:5px;padding:10px 14px;margin-bottom:14px;font-family:var(--mono);font-size:11px;color:var(--warn);display:none;}
+  .asm-skip-notice.show{display:block;}
+  .weight-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+  .loss-display{background:#fff7ed;border:1px solid #fbbf24;border-radius:4px;padding:10px 14px;font-family:var(--mono);font-size:13px;font-weight:600;color:#92400e;margin-bottom:14px;display:none;}
+  .loss-display.show{display:block;}
+  .form-actions{display:flex;gap:10px;justify-content:flex-end;}
+  .pending-info{background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:12px 16px;margin-bottom:16px;font-family:var(--mono);font-size:12px;color:#92400e;display:none;}
+  .pending-info.show{display:flex;align-items:center;gap:10px;}
+  .table-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+  .table-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .table-header h3{font-family:var(--mono);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);}
+  .count-badge{background:var(--accent);color:#fff;font-family:var(--mono);font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;}
+  table{width:100%;border-collapse:collapse;}
+  thead th{font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);background:var(--surface2);}
+  tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+  tbody tr:last-child{border-bottom:none;}
+  tbody tr:hover{background:var(--surface2);}
+  tbody td{padding:11px 16px;font-family:var(--mono);font-size:12px;color:var(--text);}
+  td.muted{color:var(--muted);}
+  .loss-cell{color:var(--danger);font-weight:600;}
+  .empty{text-align:center;padding:40px 20px;color:var(--muted);font-family:var(--mono);font-size:12px;}
+  #toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:#fff;font-family:var(--mono);font-size:12px;padding:11px 18px;border-radius:5px;transform:translateY(60px);opacity:0;transition:all .2s;z-index:999;}
+  #toast.show{transform:translateY(0);opacity:1;}
+  #toast.ok{background:#14532d;}
+  #toast.err{background:#7f1d1d;}
+  @media(max-width:600px){.weight-row{grid-template-columns:1fr;}.bag-info-grid{grid-template-columns:1fr 1fr;}}
+  .machine-screen{position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;}
+  .machine-screen h2{font-family:var(--mono);font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);}
+  .machine-cards{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;}
+  .mc-card{background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:36px 48px;cursor:pointer;text-align:center;transition:all .18s;min-width:160px;}
+  .mc-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 24px rgba(217,119,6,.15);}
+  .mc-card .mc-num{font-family:var(--mono);font-size:40px;font-weight:600;color:var(--accent);line-height:1;}
+  .mc-card .mc-label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:8px;}
+  .machine-tag{background:var(--accent);color:#fff;font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 10px;border-radius:2px;letter-spacing:.08em;margin-left:6px;cursor:pointer;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">CAPSULE TRACKER</div>
+  <span class="dept-tag">Sorting</span>
+  <span id="machineHeaderTag" class="machine-tag" onclick="switchMachine()" style="display:none;"></span>
+  <div class="time-display" id="clock"></div>
+</header>
+<div class="machine-screen" id="machineScreen">
+  <h2>Sorting — Select Machine</h2>
+  <div class="machine-cards">
+    <div class="mc-card" onclick="selectMachine('MC1')"><div class="mc-num">MC1</div><div class="mc-label">Machine 1</div></div>
+    <div class="mc-card" onclick="selectMachine('MC2')"><div class="mc-num">MC2</div><div class="mc-label">Machine 2</div></div>
+    <div class="mc-card" onclick="selectMachine('MC3')"><div class="mc-num">MC3</div><div class="mc-label">Machine 3</div></div>
+  </div>
+</div>
+<main>
+  <div class="page-title">Manual Sorting Department</div>
+  <div class="flow-hint">Flow: Production → ASM → Printing → <span>Sorting</span> → Packing &nbsp;|&nbsp; Bags arrive here after ASM/Printing</div>
+
+  <div class="batch-bar">
+    <label>Batch:</label>
+    <select id="batchSelect" onchange="loadBagsForBatch()">
+      <option value="">— Select a batch —</option>
+    </select>
+  </div>
+
+  <div class="pending-info" id="pendingInfo">
+    <span>⏳</span><span id="pendingText">0 bags waiting for Sorting</span>
+  </div>
+
+  <div class="form-card" id="mainForm" style="display:none;">
+    <h3>Enter Sorting Weights</h3>
+    <div class="lookup-row">
+      <div class="form-group">
+        <label>Bag ID / Flag ID</label>
+        <input type="text" id="bagSearch" placeholder="Type bag ID or flag ID…" oninput="searchBag()" autocomplete="off">
+      </div>
+      <div class="form-group" style="max-width:240px;">
+        <label>Or Select from List</label>
+        <select id="bagDropdown" onchange="selectBagFromDropdown()">
+          <option value="">— Pending bags —</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bag-info" id="bagInfo">
+      <div class="bag-info-grid">
+        <div class="bi-item"><div class="bi-label">Bag ID</div><div class="bi-val" id="bi-id">—</div></div>
+        <div class="bi-item"><div class="bi-label">Flag ID</div><div class="bi-val" id="bi-flag">—</div></div>
+        <div class="bi-item"><div class="bi-label">Batch</div><div class="bi-val" id="bi-batch">—</div></div>
+        <div class="bi-item"><div class="bi-label">After ASM</div><div class="bi-val" id="bi-asm">—</div></div>
+        <div class="bi-item"><div class="bi-label">After Printing</div><div class="bi-val" id="bi-print">—</div></div>
+      </div>
+    </div>
+
+    <div class="asm-skip-notice" id="asmSkipNotice">⚠ This bag skipped ASM — entering sorting weights directly.</div>
+    <div class="asm-skip-notice" id="printSkipNotice">⚠ This bag skipped Printing — entering sorting weights directly.</div>
+
+    <div class="weight-row">
+      <div class="form-group">
+        <label>Weight Before Sorting (kg)</label>
+        <input type="number" id="wBefore" placeholder="e.g. 13.8" step="0.001" min="0" oninput="calcLoss()">
+      </div>
+      <div class="form-group">
+        <label>Weight After Sorting (kg)</label>
+        <input type="number" id="wAfter" placeholder="e.g. 13.2" step="0.001" min="0" oninput="calcLoss()">
+      </div>
+    </div>
+
+    <div class="loss-display" id="lossDisplay"></div>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="clearForm()">Clear</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveSorting()" disabled>Save → Send to Packing</button>
+    </div>
+  </div>
+
+  <div class="table-card" id="bagTable" style="display:none;">
+    <div class="table-header">
+      <h3>Sorted Bags</h3>
+      <span class="count-badge" id="bagCount">0</span>
+    </div>
+    <table>
+      <thead><tr><th>Bag ID</th><th>Flag</th><th>ASM Wt. Out</th><th>Printed Matter</th><th>Wt. Before Sort</th><th>Wt. After Sort</th><th>Loss</th><th>Time</th></tr></thead>
+      <tbody id="bagTbody"></tbody>
+    </table>
+  </div>
+
+  <div id="deptActionsBar" style="display:none;margin-top:16px;padding:14px 18px;background:#fff;border:1px solid #d8d2c8;border-radius:6px;gap:10px;justify-content:flex-end;">
+    <button class="btn btn-primary" id="deptCompleteBtn" onclick="confirmDeptComplete()">✓ Mark Sorting Complete</button>
+    <button class="btn btn-outline" id="deptReopenBtn" style="display:none;" onclick="deptReopenBatch()">↩ Re-open Sorting</button>
+  </div>
+</main>
+
+<div id="deptNotice" style="display:none;position:fixed;top:52px;left:0;right:0;background:#fff7ed;border-bottom:1px solid #fdba74;padding:12px 28px;font-family:var(--mono);font-size:12px;color:#d97706;z-index:50;">
+  ✓ Sorting marked <strong>complete</strong> for this batch.
+</div>
+<div id="sealedNotice" style="display:none;position:fixed;top:52px;left:0;right:0;background:#f0fdf4;border-bottom:1px solid #86efac;padding:12px 28px;font-family:var(--mono);font-size:12px;color:#15803d;z-index:50;">
+  🔒 Batch is <strong>SEALED</strong> — all departments complete.
+</div>
+<div id="toast"></div>
+
+<div id="deptCompleteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:8px;padding:28px;width:420px;max-width:95vw;">
+    <h3 style="font-family:var(--mono);font-size:13px;font-weight:600;text-transform:uppercase;color:var(--accent);margin-bottom:14px;">Mark Sorting Complete?</h3>
+    <p style="font-size:13px;color:#8a8070;line-height:1.6;">This marks the <strong>Sorting</strong> stage as done. When ALL departments complete, the batch will be automatically sealed.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;">
+      <button onclick="document.getElementById('deptCompleteModal').style.display='none'" style="font-family:var(--mono);font-size:11px;padding:9px 18px;border-radius:4px;border:1px solid #d8d2c8;background:none;cursor:pointer;">Cancel</button>
+      <button onclick="deptCloseBatch()" style="font-family:var(--mono);font-size:11px;font-weight:600;padding:9px 18px;border-radius:4px;border:none;background:var(--accent);color:#fff;cursor:pointer;">Yes, Mark Complete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API=''; let allBags=[]; let selectedBag=null; let currentBatch=null; let activeMachine='';
+function updateClock(){const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+setInterval(updateClock,1000);updateClock();
+
+function selectMachine(mc){
+  activeMachine=mc; sessionStorage.setItem('sort_machine',mc);
+  document.getElementById('machineScreen').style.display='none';
+  const tag=document.getElementById('machineHeaderTag');tag.textContent=mc;tag.style.display='inline-block';
+  loadBatches();
+}
+function switchMachine(){
+  activeMachine=''; sessionStorage.removeItem('sort_machine');
+  document.getElementById('machineScreen').style.display='flex';
+  document.getElementById('machineHeaderTag').style.display='none';
+  currentBatch=null; allBags=[];
+  ['mainForm','bagTable','deptActionsBar'].forEach(id=>document.getElementById(id).style.display='none');
+}
+async function loadBatches(){
+  if(!activeMachine)return;
+  try{
+    const r=await fetch(`${API}/api/batches?machine=${activeMachine}`); const batches=await r.json();
+    const sel=document.getElementById('batchSelect'); const cur=sel.value;
+    sel.innerHTML='<option value="">— Select a batch —</option>';
+    batches.forEach(b=>{const o=document.createElement('option');o.value=b.batch_id;
+      const tag=b.status==='sealed'?' [SEALED]':b.dept_closed_sorting?' [SORTING DONE]':'';
+      o.textContent=`${b.batch_id}  —  ${b.color||'No color'}${tag}`;
+      if(b.batch_id===cur)o.selected=true; sel.appendChild(o);});
+    if(cur&&batches.find(b=>b.batch_id===cur))loadBagsForBatch(); else if(cur)sel.value='';
+  }catch(e){toast('Cannot reach server','err');}
+}
+async function loadBagsForBatch(){
+  const bid=document.getElementById('batchSelect').value;
+  if(!bid){['mainForm','bagTable','deptActionsBar'].forEach(id=>document.getElementById(id).style.display='none');return;}
+  try{
+    const bRes=await fetch(`${API}/api/batches?machine=${activeMachine}`); const batches=await bRes.json();
+    currentBatch=batches.find(b=>b.batch_id===bid)||null; updateDeptUI();
+    const r=await fetch(`${API}/api/bags?batch_id=${bid}&machine=${activeMachine}`); allBags=await r.json();
+    populateBagDropdown(); renderTable(); updatePendingCount();
+    document.getElementById('mainForm').style.display='block';
+    document.getElementById('bagTable').style.display='block';
+    document.getElementById('deptActionsBar').style.display='flex';
+  }catch(e){}
+}
+function updateDeptUI(){
+  if(!currentBatch)return;
+  const sealed=currentBatch.status==='sealed'; const deptDone=currentBatch.dept_closed_sorting; const locked=sealed||deptDone;
+  document.getElementById('deptNotice').style.display=(deptDone&&!sealed)?'block':'none';
+  document.getElementById('sealedNotice').style.display=sealed?'block':'none';
+  document.getElementById('deptCompleteBtn').style.display=locked?'none':'inline-flex';
+  document.getElementById('deptReopenBtn').style.display=(deptDone&&!sealed)?'inline-flex':'none';
+  document.getElementById('saveBtn').disabled=locked;
+}
+function updatePendingCount(){
+  // Sorting sees bags that are in stage 'sorting' (came from ASM, Printing, or direct skip)
+  const pending=allBags.filter(b=>b.stage==='sorting'); const pi=document.getElementById('pendingInfo');
+  if(pending.length>0){document.getElementById('pendingText').textContent=pending.length+' bag'+(pending.length>1?'s':'')+' waiting for Sorting';pi.classList.add('show');}
+  else pi.classList.remove('show');
+}
+function populateBagDropdown(){
+  const sel=document.getElementById('bagDropdown');
+  const pending=allBags.filter(b=>b.stage==='sorting');
+  sel.innerHTML=`<option value="">— ${pending.length} bag(s) pending —</option>`;
+  pending.forEach(b=>{const o=document.createElement('option');o.value=b.bag_id;o.textContent=`${b.bag_id}${b.flag_id?' ('+b.flag_id+')':''}`;sel.appendChild(o);});
+}
+function confirmDeptComplete(){document.getElementById('deptCompleteModal').style.display='flex';}
+async function deptCloseBatch(){
+  if(!currentBatch)return; document.getElementById('deptCompleteModal').style.display='none';
+  try{const res=await fetch(`${API}/api/batches/${currentBatch.batch_id}/dept-close`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dept:'sorting'})});
+  const data=await res.json(); currentBatch=data;
+  if(data.status==='sealed')toast('Batch SEALED 🔒','ok'); else toast('Sorting marked complete ✓','ok');
+  updateDeptUI(); loadBatches();}catch(e){toast('Server error','err');}
+}
+async function deptReopenBatch(){
+  if(!currentBatch)return;
+  try{const res=await fetch(`${API}/api/batches/${currentBatch.batch_id}/dept-reopen`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dept:'sorting'})});
+  const data=await res.json(); currentBatch=data; toast('Sorting re-opened ✓','ok'); updateDeptUI();}catch(e){toast('Server error','err');}
+}
+function searchBag(){const q=document.getElementById('bagSearch').value.trim().toLowerCase();if(!q){hideBagInfo();return;}
+  // Only search bags in 'sorting' stage
+  const f=allBags.find(b=>(b.bag_id.toLowerCase()===q||(b.flag_id||'').toLowerCase()===q)&&b.stage==='sorting');
+  if(f)selectBag(f); else hideBagInfo();}
+function selectBagFromDropdown(){const id=document.getElementById('bagDropdown').value;if(!id){hideBagInfo();return;}const f=allBags.find(b=>b.bag_id===id);if(f)selectBag(f);}
+function selectBag(bag){
+  selectedBag=bag;
+  document.getElementById('bi-id').textContent=bag.bag_id;
+  document.getElementById('bi-flag').textContent=bag.flag_id||'—';
+  document.getElementById('bi-batch').textContent=bag.batch_id;
+  const asmWt=bag.weight_after_asm;
+  const printWt=bag.weight_after_printing;
+  document.getElementById('bi-asm').textContent=asmWt?asmWt+' kg':'—';
+  document.getElementById('bi-print').textContent=printWt?printWt+' kg':'—';
+  document.getElementById('bagInfo').classList.add('show'); document.getElementById('saveBtn').disabled=false;
+  document.getElementById('asmSkipNotice').classList.toggle('show',!!bag.asm_skipped);
+  document.getElementById('printSkipNotice').classList.toggle('show',!!bag.printing_skipped);
+  const refWt=printWt??asmWt??bag.weight_production;
+  if(refWt&&!document.getElementById('wBefore').value){document.getElementById('wBefore').value=refWt;calcLoss();}
+}
+function hideBagInfo(){selectedBag=null;document.getElementById('bagInfo').classList.remove('show');document.getElementById('saveBtn').disabled=true;document.getElementById('asmSkipNotice').classList.remove('show');document.getElementById('printSkipNotice').classList.remove('show');}
+function calcLoss(){
+  const b=parseFloat(document.getElementById('wBefore').value); const a=parseFloat(document.getElementById('wAfter').value); const d=document.getElementById('lossDisplay');
+  if(!isNaN(b)&&!isNaN(a)&&b>0){d.textContent='Sorting Loss: '+(b-a).toFixed(3)+' kg  ('+((b-a)/b*100).toFixed(2)+'%)';d.classList.add('show');}else d.classList.remove('show');
+}
+async function saveSorting(){
+  if(!selectedBag){toast('Select a bag first','err');return;}
+  const before=parseFloat(document.getElementById('wBefore').value); const after=parseFloat(document.getElementById('wAfter').value);
+  if(isNaN(before)||isNaN(after)){toast('Enter both weights','err');return;}
+  if(after>before){toast('Weight after cannot exceed weight before','err');return;}
+  const btn=document.getElementById('saveBtn'); btn.disabled=true; btn.textContent='Saving…';
+  try{
+    const res=await fetch(`${API}/api/bags/${selectedBag.bag_id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({weight_before_sorting:before,weight_after_sorting:after,stage:'packing'})});
+    if(!res.ok){const e=await res.json();toast(e.error||'Save failed','err');return;}
+    toast('Sorting saved → Sent to Packing ✓','ok'); clearForm(); await loadBagsForBatch();
+  }catch(e){toast('Server error','err');}
+  finally{btn.disabled=false;btn.textContent='Save → Send to Packing';}
+}
+function clearForm(){
+  selectedBag=null; ['bagSearch','wBefore','wAfter'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('bagDropdown').value=''; document.getElementById('bagInfo').classList.remove('show');
+  document.getElementById('lossDisplay').classList.remove('show'); document.getElementById('asmSkipNotice').classList.remove('show');
+  document.getElementById('printSkipNotice').classList.remove('show');
+  document.getElementById('saveBtn').disabled=true;
+}
+function renderTable(){
+  const sorted=allBags.filter(b=>b.weight_before_sorting!=null); document.getElementById('bagCount').textContent=sorted.length;
+  const tbody=document.getElementById('bagTbody');
+  if(!sorted.length){tbody.innerHTML='<tr><td colspan="8" class="empty">No bags sorted yet</td></tr>';return;}
+  tbody.innerHTML=sorted.map(b=>`
+    <tr>
+      <td><strong>${b.bag_id}</strong></td><td>${b.flag_id||'—'}</td>
+      <td class="muted">${b.weight_after_asm!=null?b.weight_after_asm+' kg':'—'}</td>
+      <td class="muted">${b.printed_matter||'—'}</td>
+      <td class="muted">${b.weight_before_sorting??'—'} kg</td>
+      <td class="muted">${b.weight_after_sorting??'—'} kg</td>
+      <td class="loss-cell">${b.loss_sorting!=null?b.loss_sorting.toFixed(3)+' kg':'—'}</td>
+      <td class="muted">${b.updated_at?.slice(11,16)||'—'}</td>
+    </tr>`).join('');
+}
+let toastTimer;
+function toast(msg,type='ok'){const el=document.getElementById('toast');el.textContent=msg;el.className='show '+type;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className='',3500);}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')saveSorting();});
+setInterval(()=>{if(document.getElementById('batchSelect').value)loadBagsForBatch();},20000);
+(function(){const s=sessionStorage.getItem('sort_machine');if(s)selectMachine(s);})();
+</script>
+</body>
+</html>

@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Capsule Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--transition:background .25s,color .25s,border-color .25s;}
+[data-theme="dark"]{--bg:#0d0f12;--bg2:#111418;--surface:#161a1f;--surface2:#1e2329;--surface3:#242b33;--border:#2a3040;--border2:#323c4a;--accent:#00e5a0;--accent2:#0090ff;--warn:#ffaa00;--danger:#ff4d4d;--text:#e8edf2;--text2:#b0bac6;--muted:#6b7a8d;--shadow:0 8px 32px rgba(0,0,0,.45);--card-hover-shadow:0 12px 40px rgba(0,0,0,.55);}
+[data-theme="light"]{--bg:#f0f2f5;--bg2:#e8eaed;--surface:#ffffff;--surface2:#f5f6f8;--surface3:#edf0f3;--border:#dde1e7;--border2:#c8cdd6;--accent:#0066cc;--accent2:#7c3aed;--warn:#d97706;--danger:#dc2626;--text:#0f1117;--text2:#374151;--muted:#6b7280;--shadow:0 4px 20px rgba(0,0,0,.09);--card-hover-shadow:0 8px 32px rgba(0,0,0,.14);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;font-size:14px;min-height:100vh;transition:var(--transition);}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;height:58px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100;}
+.logo{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:8px;}
+.logo-dot{width:8px;height:8px;background:var(--accent);border-radius:50%;animation:pulse 2.5s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.3;transform:scale(.65);}}
+.logo-sep{color:var(--border2);}
+.logo-sub{color:var(--muted);font-weight:400;}
+header nav{margin-left:auto;display:flex;gap:4px;}
+header nav a{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:5px;border:1px solid transparent;transition:all .15s;letter-spacing:.04em;}
+header nav a:hover{color:var(--text);border-color:var(--border2);background:var(--surface2);}
+.header-actions{display:flex;gap:8px;align-items:center;margin-left:8px;}
+.theme-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent);}
+.icon-btn{height:34px;padding:0 14px;border-radius:6px;border:1px solid var(--border2);background:var(--surface2);color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;transition:all .15s;letter-spacing:.04em;display:inline-flex;align-items:center;gap:6px;}
+.icon-btn:hover{color:var(--text);border-color:var(--text);}
+#view-home{display:block;}
+#view-dash{display:none;}
+.btn{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;padding:9px 18px;border-radius:6px;border:none;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-accent{background:var(--accent);color:#000;}
+.btn-accent:hover{filter:brightness(1.12);}
+.btn-ghost{background:none;border:1px solid var(--border2);color:var(--muted);}
+.btn-ghost:hover{color:var(--text);border-color:var(--text);}
+.btn-danger{background:none;border:1px solid var(--danger);color:var(--danger);}
+.btn-danger:hover{background:var(--danger);color:#fff;}
+.home-wrap{padding:36px 32px;max-width:1400px;margin:0 auto;}
+.home-topbar{display:flex;align-items:flex-start;gap:16px;margin-bottom:28px;}
+.home-title{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600;color:var(--text);}
+.home-sub{font-size:13px;color:var(--muted);margin-top:4px;}
+.home-topbar-right{margin-left:auto;display:flex;gap:10px;flex-shrink:0;align-items:center;}
+.summary-bar{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:24px;}
+.sb-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px;}
+.sb-val{font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:600;color:var(--text);line-height:1;}
+.sb-val.green{color:var(--accent);}.sb-val.blue{color:var(--accent2);}.sb-val.warn{color:var(--warn);}.sb-val.red{color:var(--danger);}
+.sb-lbl{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:6px;}
+.filter-row{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap;}
+.filter-input,.filter-select{background:var(--surface);border:1px solid var(--border2);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:9px 14px;border-radius:7px;outline:none;transition:border-color .15s;}
+.filter-input{width:220px;}.filter-input:focus,.filter-select:focus{border-color:var(--accent);}
+.filter-select{cursor:pointer;}
+.filter-count{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-left:auto;}
+.batch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;}
+.batch-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 24px 60px;cursor:pointer;transition:all .22s;position:relative;overflow:hidden;}
+.batch-card::after{content:'→';position:absolute;bottom:20px;right:22px;font-size:18px;color:var(--border2);transition:all .22s;}
+.batch-card:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:var(--card-hover-shadow);}
+.batch-card:hover::after{color:var(--accent);transform:translateX(4px);}
+.batch-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--border2);transition:background .2s;}
+.batch-card:hover::before,.batch-card.sealed::before{background:var(--accent);}
+.batch-card.sealed{border-color:rgba(0,229,160,.2);}
+[data-theme="light"] .batch-card.sealed{border-color:rgba(0,102,204,.2);}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;}
+.card-id{font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:600;color:var(--text);}
+.card-color{font-size:12px;color:var(--muted);margin-top:3px;}
+.card-machine{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accent2);margin-top:2px;font-weight:600;}
+.status-pill{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;padding:4px 10px;border-radius:20px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;}
+.pill-open{background:rgba(0,229,160,.1);color:var(--accent);border:1px solid rgba(0,229,160,.22);}
+.pill-sealed{background:rgba(0,229,160,.14);color:var(--accent);border:1px solid rgba(0,229,160,.3);}
+.pill-closed{background:rgba(0,144,255,.1);color:var(--accent2);border:1px solid rgba(0,144,255,.2);}
+[data-theme="light"] .pill-open{background:rgba(0,102,204,.08);color:var(--accent);border-color:rgba(0,102,204,.2);}
+[data-theme="light"] .pill-sealed{background:rgba(0,102,204,.11);color:var(--accent);border-color:rgba(0,102,204,.25);}
+[data-theme="light"] .pill-closed{background:rgba(124,58,237,.08);color:var(--accent2);border-color:rgba(124,58,237,.2);}
+.prog-wrap{margin:14px 0 2px;}
+.prog-labels{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:6px;}
+.prog-bar{height:4px;background:var(--surface3);border-radius:99px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .5s ease;}
+.card-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
+.cs{background:var(--surface2);border-radius:8px;padding:10px 8px 8px;text-align:center;}
+.cs-v{font-family:'IBM Plex Mono',monospace;font-size:17px;font-weight:600;color:var(--text);line-height:1;}
+.cs-v.green{color:var(--accent);}.cs-v.red{color:var(--danger);}.cs-v.blue{color:var(--accent2);}
+.cs-l{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:4px;}
+.dept-row{display:flex;gap:5px;align-items:center;margin-top:14px;padding-top:13px;border-top:1px solid var(--border);}
+.dd{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;padding:3px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:.04em;border:1px solid var(--border2);color:var(--muted);background:var(--surface2);}
+.dd.on{background:rgba(0,229,160,.1);border-color:rgba(0,229,160,.28);color:var(--accent);}
+[data-theme="light"] .dd.on{background:rgba(0,102,204,.08);border-color:rgba(0,102,204,.22);color:var(--accent);}
+.dd-label{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.card-date{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-top:12px;}
+.empty-state{grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--muted);}
+.empty-state .icon{font-size:48px;opacity:.25;margin-bottom:14px;}
+.empty-state p{font-family:'IBM Plex Mono',monospace;font-size:13px;}
+@keyframes shimmer{0%{background-position:-600px 0;}100%{background-position:600px 0;}}
+.skel{background:linear-gradient(90deg,var(--surface2) 25%,var(--surface3) 50%,var(--surface2) 75%);background-size:600px 100%;animation:shimmer 1.5s infinite;border-radius:6px;}
+.dash-wrap{padding:28px 32px;max-width:1400px;margin:0 auto;}
+.dash-header{display:flex;align-items:center;gap:14px;margin-bottom:26px;padding-bottom:20px;border-bottom:1px solid var(--border);}
+.back-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border2);background:var(--surface);color:var(--muted);font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;}
+.back-btn:hover{color:var(--text);border-color:var(--text);}
+.dh-id{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:var(--text);}
+.dh-sub{font-size:13px;color:var(--muted);margin-top:2px;}
+.dash-actions{margin-left:auto;display:flex;gap:8px;}
+.dash-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:26px;}
+.sec-hd{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.sec-hd::after{content:'';flex:1;height:1px;background:var(--border);}
+.tbl-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:26px;}
+.tbl-bar{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.tbl-search{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:7px 12px;border-radius:5px;outline:none;width:200px;}
+.tbl-search:focus{border-color:var(--accent);}
+.tbl-sel{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:7px 12px;border-radius:5px;outline:none;cursor:pointer;}
+.tbl-sel:focus{border-color:var(--accent);}
+table{width:100%;border-collapse:collapse;}
+thead th{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface2);}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--surface2);}
+tbody td{padding:11px 14px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text);}
+td.muted{color:var(--muted);}
+.loss-cell{color:var(--danger);}
+.loss-zero{color:var(--muted);}
+.stage-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-family:'IBM Plex Mono',monospace;font-weight:600;text-transform:uppercase;letter-spacing:.04em;background:var(--surface3);color:var(--muted);border:1px solid var(--border2);}
+.stage-done{background:rgba(0,229,160,.1);color:var(--accent);border-color:rgba(0,229,160,.25);}
+.stage-packing{background:rgba(0,144,255,.1);color:var(--accent2);border-color:rgba(0,144,255,.25);}
+.stage-asm{background:rgba(255,170,0,.1);color:var(--warn);border-color:rgba(255,170,0,.25);}
+.stage-printing{background:rgba(13,148,136,.12);color:#14b8a6;border-color:rgba(13,148,136,.3);}
+.stage-sorting{background:rgba(255,100,100,.1);color:#ff7777;border-color:rgba(255,100,100,.2);}
+.stage-production{background:rgba(100,100,255,.1);color:#8888ff;border-color:rgba(100,100,255,.2);}
+.tbl-scroll{overflow-x:auto;}
+#toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:12px 20px;border-radius:8px;transform:translateY(80px);opacity:0;transition:all .25s;z-index:999;}
+#toast.show{transform:translateY(0);opacity:1;}
+#toast.ok{border-color:var(--accent);color:var(--accent);}
+#toast.err{border-color:var(--danger);color:var(--danger);}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;width:440px;max-width:95vw;}
+.modal h3{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:20px;}
+.form-group{margin-bottom:16px;}
+.form-group label{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;}
+.form-group input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13px;padding:9px 12px;border-radius:6px;outline:none;}
+.form-group input:focus{border-color:var(--accent);}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.empty-row td{text-align:center;padding:32px;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:12px;}
+@media(max-width:640px){.home-wrap,.dash-wrap{padding:20px 16px;}header{padding:0 16px;}header nav{display:none;}.batch-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    Capsule<span class="logo-sep">/</span>Tracker
+    <span class="logo-sep" style="color:var(--border)">|</span>
+    <span class="logo-sub" id="headerCtx">Admin</span>
+  </div>
+  <nav>
+    <a href="/production" target="_blank">Production</a>
+    <a href="/asm" target="_blank">ASM</a>
+    <a href="/printing" target="_blank">Printing</a>
+    <a href="/sorting" target="_blank">Sorting</a>
+    <a href="/packing" target="_blank">Packing</a>
+  </nav>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="loadAll()">↻ Refresh</button>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle day/night">🌙</button>
+  </div>
+</header>
+
+<!-- HOME -->
+<div id="view-home">
+<div class="home-wrap">
+  <div class="home-topbar">
+    <div>
+      <div class="home-title">Batch Overview</div>
+      <div class="home-sub">Click any batch to open its dashboard</div>
+    </div>
+    <div class="home-topbar-right">
+      <select class="filter-select" id="mcFilter" onchange="renderCards()" style="min-width:120px;">
+        <option value="">All Machines</option>
+        <option value="MC1">MC1</option>
+        <option value="MC2">MC2</option>
+        <option value="MC3">MC3</option>
+      </select>
+      <button class="btn btn-ghost" onclick="exportCSV()">↓ Export All CSV</button>
+      <button class="btn btn-accent" onclick="openBatchModal()">+ New Batch</button>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="sb-card"><div class="sb-val blue" id="s-batches">—</div><div class="sb-lbl">Batches</div></div>
+    <div class="sb-card"><div class="sb-val" id="s-bags">—</div><div class="sb-lbl">Total Bags</div></div>
+    <div class="sb-card"><div class="sb-val green" id="s-done">—</div><div class="sb-lbl">Bags Done</div></div>
+    <div class="sb-card"><div class="sb-val warn" id="s-progress">—</div><div class="sb-lbl">In Progress</div></div>
+    <div class="sb-card"><div class="sb-val red" id="s-loss">—</div><div class="sb-lbl">Total Loss kg</div></div>
+    <div class="sb-card"><div class="sb-val green" id="s-packed-kg">—</div><div class="sb-lbl">Packed KG</div></div>
+  </div>
+
+  <div class="filter-row">
+    <input type="text" class="filter-input" id="cardSearch" placeholder="Search batch ID or color…" oninput="renderCards()">
+    <select class="filter-select" id="cardStatus" onchange="renderCards()">
+      <option value="">All Status</option>
+      <option value="open">Open</option>
+      <option value="sealed">Sealed</option>
+      <option value="closed">Closed</option>
+    </select>
+    <span class="filter-count" id="cardCount"></span>
+  </div>
+
+  <div class="batch-grid" id="batchGrid">
+    <div class="batch-card" style="pointer-events:none;padding-bottom:24px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:14px;"><div><div class="skel" style="width:130px;height:22px;margin-bottom:8px;"></div><div class="skel" style="width:80px;height:13px;"></div></div><div class="skel" style="width:64px;height:24px;border-radius:20px;"></div></div>
+      <div class="skel" style="height:4px;margin:16px 0 8px;border-radius:99px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;"><div class="skel" style="height:54px;border-radius:8px;"></div><div class="skel" style="height:54px;border-radius:8px;"></div><div class="skel" style="height:54px;border-radius:8px;"></div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="view-dash">
+<div class="dash-wrap">
+  <div class="dash-header">
+    <button class="back-btn" onclick="goHome()" title="Back to batches">←</button>
+    <div>
+      <div class="dh-id" id="dh-id">—</div>
+      <div class="dh-sub" id="dh-sub">—</div>
+    </div>
+    <span id="dh-badge"></span>
+    <div class="dash-actions">
+      <button class="btn btn-danger" id="unseal-btn" style="display:none;" onclick="adminUnsealCurrent()">🔓 Unseal Batch</button>
+      <button class="btn btn-ghost" onclick="exportCSVBatch(currentBatch?.batch_id)">↓ Export Bags CSV</button>
+      <button class="btn btn-ghost" onclick="exportPackingBatch(currentBatch?.batch_id)">↓ Export Packing CSV</button>
+    </div>
+  </div>
+
+  <div class="dash-stats">
+    <div class="sb-card"><div class="sb-val" id="d-bags">—</div><div class="sb-lbl">Total Bags</div></div>
+    <div class="sb-card"><div class="sb-val green" id="d-done">—</div><div class="sb-lbl">Done</div></div>
+    <div class="sb-card"><div class="sb-val warn" id="d-pack">—</div><div class="sb-lbl">In Packing</div></div>
+    <div class="sb-card"><div class="sb-val blue" id="d-asm">—</div><div class="sb-lbl">In ASM</div></div>
+    <div class="sb-card"><div class="sb-val" id="d-print" style="color:#0d9488;">—</div><div class="sb-lbl">In Printing</div></div>
+    <div class="sb-card"><div class="sb-val" id="d-sort">—</div><div class="sb-lbl">In Sorting</div></div>
+    <div class="sb-card"><div class="sb-val red" id="d-loss">—</div><div class="sb-lbl">Loss (kg)</div></div>
+    <div class="sb-card"><div class="sb-val green" id="d-pe">—</div><div class="sb-lbl">QC Entries</div></div>
+    <div class="sb-card"><div class="sb-val green" id="d-packed-kg">—</div><div class="sb-lbl">Packed KG</div></div>
+  </div>
+
+  <div class="sec-hd">Department Status</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:26px;" id="deptStatusGrid"></div>
+
+  <div class="sec-hd">Bags</div>
+  <div class="tbl-card">
+    <div class="tbl-bar">
+      <input type="text" class="tbl-search" id="dashSearch" placeholder="Search bag / flag…" oninput="renderDashBags()">
+      <select class="tbl-sel" id="dashStage" onchange="renderDashBags()">
+        <option value="">All Stages</option>
+        <option value="production">Production</option>
+        <option value="asm">ASM</option>
+        <option value="printing">Printing</option>
+        <option value="sorting">Sorting</option>
+        <option value="packing">Packing</option>
+        <option value="done">Done</option>
+      </select>
+      <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);" id="dashBagCount"></span>
+    </div>
+    <div class="tbl-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Bag ID</th><th>Shift</th><th>Stage</th>
+          <th>Prod Wt</th>
+          <th>ASM Before</th><th>ASM After</th><th>Loss ASM</th><th>ASM Skip</th>
+          <th>Printed Matter</th><th>Print Before</th><th>Print After</th><th>Loss Print</th><th>Print Skip</th>
+          <th>Sort Before</th><th>Sort After</th><th>Loss Sort</th>
+          <th>Updated</th>
+        </tr>
+      </thead>
+      <tbody id="dashTbody">
+        <tr class="empty-row"><td colspan="17"><span class="spinner"></span>Loading…</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- New Batch Modal -->
+<div class="modal-overlay" id="batchModal">
+  <div class="modal">
+    <h3>Create New Batch</h3>
+    <p style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:16px;">Batch ID must start with UCM1, UCM2, or UCM3<br>e.g. UCM10980925, UCM20980926, UCM30980927</p>
+    <div class="form-group">
+      <label>Batch ID</label>
+      <input type="text" id="nbId" placeholder="e.g. UCM10980925" autocomplete="off" style="text-transform:uppercase;">
+    </div>
+    <div class="form-group">
+      <label>Color / Product</label>
+      <input type="text" id="nbColor" placeholder="e.g. Red, Green…">
+    </div>
+    <div class="form-group">
+      <label>Target Qty (bags)</label>
+      <input type="number" id="nbQty" placeholder="e.g. 100" min="0">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeBatchModal()">Cancel</button>
+      <button class="btn btn-accent" onclick="createBatch()">Create →</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '';
+let allBatchData = [];
+let dashBags = [];
+let currentBatch = null;
+
+function toggleTheme(){const html=document.documentElement;const dark=html.getAttribute('data-theme')==='dark';const next=dark?'light':'dark';html.setAttribute('data-theme',next);document.getElementById('themeBtn').textContent=next==='dark'?'🌙':'☀️';localStorage.setItem('ct-theme',next);}
+(function(){const t=localStorage.getItem('ct-theme')||'dark';document.documentElement.setAttribute('data-theme',t);document.getElementById('themeBtn').textContent=t==='dark'?'🌙':'☀️';})();
+
+async function loadAll(){
+  try{const res=await fetch(`${API}/api/summary`);allBatchData=await res.json();renderSummary(allBatchData);renderCards();
+  if(currentBatch){const fresh=allBatchData.find(b=>b.batch_id===currentBatch.batch_id);if(fresh)refreshDashHeader(fresh);}}
+  catch(e){toast('Cannot reach server','err');}
+}
+
+function renderSummary(data){
+  const mc=document.getElementById('mcFilter').value;
+  const d=mc?data.filter(b=>b.machine===mc):data;
+  document.getElementById('s-batches').textContent=d.length;
+  document.getElementById('s-bags').textContent=d.reduce((a,b)=>a+b.total_bags,0);
+  document.getElementById('s-done').textContent=d.reduce((a,b)=>a+b.bags_done,0);
+  document.getElementById('s-progress').textContent=d.reduce((a,b)=>a+(b.total_bags-b.bags_done),0);
+  document.getElementById('s-loss').textContent=d.reduce((a,b)=>a+b.total_loss_kg,0).toFixed(2);
+  document.getElementById('s-packed-kg').textContent=d.reduce((a,b)=>a+(b.total_packed_kg||0),0).toFixed(2);
+}
+
+function renderCards(){
+  const q=document.getElementById('cardSearch').value.toLowerCase();
+  const st=document.getElementById('cardStatus').value;
+  const mc=document.getElementById('mcFilter').value;
+  const fl=allBatchData.filter(b=>
+    (b.batch_id.toLowerCase().includes(q)||(b.color||'').toLowerCase().includes(q))
+    &&(!st||b.status===st)
+    &&(!mc||b.machine===mc)
+  );
+  renderSummary(allBatchData);
+  document.getElementById('cardCount').textContent=`${fl.length} batch${fl.length!==1?'es':''}`;
+  const grid=document.getElementById('batchGrid');
+  if(!fl.length){grid.innerHTML=`<div class="empty-state"><div class="icon">📦</div><p>No batches found</p></div>`;return;}
+  grid.innerHTML=fl.map(b=>{
+    const pct=b.total_bags>0?Math.round((b.bags_done/b.total_bags)*100):0;
+    const pill=b.status==='sealed'?'pill-sealed':b.status==='open'?'pill-open':'pill-closed';
+    const label=b.status==='sealed'?'🔒 Sealed':b.status==='open'?'● Open':'Closed';
+    const cls=b.status==='sealed'?'batch-card sealed':'batch-card';
+    const dataEnc=encodeURIComponent(JSON.stringify(b));
+    return `
+    <div class="${cls}" onclick="openDash('${dataEnc}')">
+      <div class="card-top">
+        <div>
+          <div class="card-id">${b.batch_id}</div>
+          <div class="card-color">${b.color||'No color'}</div>
+          <div class="card-machine">${b.machine||'—'}</div>
+        </div>
+        <span class="status-pill ${pill}">${label}</span>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-labels"><span>Completion</span><span>${pct}% · ${b.bags_done}/${b.total_bags}</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="card-stats">
+        <div class="cs"><div class="cs-v blue">${b.packing_entries_count||0}</div><div class="cs-l">QC Entries</div></div>
+        <div class="cs"><div class="cs-v ${b.total_loss_kg>0?'red':''}">${b.total_loss_kg.toFixed(1)}</div><div class="cs-l">Loss kg</div></div>
+        <div class="cs"><div class="cs-v">${b.target_qty||'—'}</div><div class="cs-l">Target</div></div>
+      </div>
+      <div class="dept-row">
+        <span class="dd ${b.dept_closed_production?'on':''}">Prod</span>
+        <span class="dd ${b.dept_closed_asm?'on':''}">ASM</span>
+        <span class="dd ${b.dept_closed_printing?'on':''}">Print</span>
+        <span class="dd ${b.dept_closed_sorting?'on':''}">Sort</span>
+        <span class="dd ${b.dept_closed_packing?'on':''}">Pack</span>
+        <span class="dd-label">Depts</span>
+      </div>
+      <div class="card-date">Created ${b.created_at?b.created_at.slice(0,10):'—'}</div>
+    </div>`;
+  }).join('');
+}
+
+function openDash(encoded){
+  const b=JSON.parse(decodeURIComponent(encoded));currentBatch=b;
+  document.getElementById('headerCtx').textContent=b.batch_id;
+  document.getElementById('view-home').style.display='none';
+  document.getElementById('view-dash').style.display='block';
+  window.scrollTo(0,0); refreshDashHeader(b); loadDashBags(b.batch_id);
+}
+
+function refreshDashHeader(b){
+  currentBatch=b;
+  document.getElementById('dh-id').textContent=b.batch_id;
+  document.getElementById('dh-sub').textContent=`${b.color||'No color'} · Machine: ${b.machine||'—'} · Target: ${b.target_qty||'—'} bags · Created ${b.created_at?b.created_at.slice(0,10):'—'}`;
+  const pill=b.status==='sealed'?'pill-sealed':b.status==='open'?'pill-open':'pill-closed';
+  const label=b.status==='sealed'?'🔒 Sealed':b.status==='open'?'● Open':'Closed';
+  document.getElementById('dh-badge').innerHTML=`<span class="status-pill ${pill}">${label}</span>`;
+  document.getElementById('unseal-btn').style.display=b.status==='sealed'?'inline-flex':'none';
+  document.getElementById('d-bags').textContent=b.total_bags;
+  document.getElementById('d-done').textContent=b.bags_done;
+  document.getElementById('d-pack').textContent=b.bags_in_packing;
+  document.getElementById('d-asm').textContent=b.bags_in_asm;
+  document.getElementById('d-print').textContent=b.bags_in_printing;
+  document.getElementById('d-sort').textContent=b.bags_in_sorting;
+  document.getElementById('d-loss').textContent=(b.total_loss_kg||0).toFixed(2);
+  document.getElementById('d-pe').textContent=b.packing_entries_count||0;
+  document.getElementById('d-packed-kg').textContent=(b.total_packed_kg||0).toFixed(2);
+  const depts=[
+    {key:'dept_closed_production',label:'Production',icon:'🏭'},
+    {key:'dept_closed_asm',label:'ASM',icon:'⚙️'},
+    {key:'dept_closed_printing',label:'Printing',icon:'🖨️'},
+    {key:'dept_closed_sorting',label:'Sorting',icon:'🔀'},
+    {key:'dept_closed_packing',label:'Packing',icon:'📦'},
+  ];
+  document.getElementById('deptStatusGrid').innerHTML=depts.map(d=>{
+    const done=b[d.key];
+    return `<div style="background:var(--surface);border:1px solid ${done?'rgba(0,229,160,.25)':'var(--border)'};border-radius:10px;padding:16px 18px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <span style="font-size:18px;">${d.icon}</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:var(--text);">${d.label}</span>
+      </div>
+      <span class="status-pill ${done?'pill-sealed':'pill-closed'}" style="font-size:9px;">${done?'✓ Complete':'Pending'}</span>
+    </div>`;
+  }).join('');
+}
+
+async function loadDashBags(batchId){
+  document.getElementById('dashTbody').innerHTML=`<tr class="empty-row"><td colspan="17"><span class="spinner"></span>Loading bags…</td></tr>`;
+  try{const res=await fetch(`${API}/api/bags?batch_id=${batchId}`);dashBags=await res.json();renderDashBags();}catch(e){}
+}
+
+function renderDashBags(){
+  const q=document.getElementById('dashSearch').value.toLowerCase();
+  const st=document.getElementById('dashStage').value;
+  const fl=dashBags.filter(b=>(b.bag_id.toLowerCase().includes(q)||(b.flag_id||'').toLowerCase().includes(q))&&(!st||b.stage===st));
+  document.getElementById('dashBagCount').textContent=`${fl.length} bag${fl.length!==1?'s':''}`;
+  const tbody=document.getElementById('dashTbody');
+  if(!fl.length){tbody.innerHTML=`<tr class="empty-row"><td colspan="17">No bags found</td></tr>`;return;}
+  tbody.innerHTML=fl.map(b=>`
+    <tr>
+      <td><strong>${b.bag_id}</strong>${b.flag_id?`<br><span style="color:var(--muted);font-size:10px;">${b.flag_id}</span>`:''}</td>
+      <td class="muted">${shiftLabel(b.shift)}</td>
+      <td><span class="stage-tag stage-${b.stage}">${b.stage}</span></td>
+      <td class="muted">${b.weight_production??'—'}</td>
+      <td class="muted">${b.weight_before_asm??'—'}</td>
+      <td class="muted">${b.weight_after_asm??'—'}</td>
+      <td class="${(b.loss_asm||0)>0?'loss-cell':'loss-zero'}">${b.loss_asm!=null?b.loss_asm.toFixed(3)+' kg':'—'}</td>
+      <td>${b.asm_skipped?'<span style="color:var(--warn)">Yes</span>':'<span style="color:var(--muted)">No</span>'}</td>
+      <td class="muted">${b.printed_matter||'—'}</td>
+      <td class="muted">${b.weight_before_printing??'—'}</td>
+      <td class="muted">${b.weight_after_printing??'—'}</td>
+      <td class="${(b.loss_printing||0)>0?'loss-cell':'loss-zero'}">${b.loss_printing!=null?b.loss_printing.toFixed(3)+' kg':'—'}</td>
+      <td>${b.printing_skipped?'<span style="color:var(--warn)">Yes</span>':'<span style="color:var(--muted)">No</span>'}</td>
+      <td class="muted">${b.weight_before_sorting??'—'}</td>
+      <td class="muted">${b.weight_after_sorting??'—'}</td>
+      <td class="${(b.loss_sorting||0)>0?'loss-cell':'loss-zero'}">${b.loss_sorting!=null?b.loss_sorting.toFixed(3)+' kg':'—'}</td>
+      <td class="muted">${b.updated_at?b.updated_at.slice(0,16).replace('T',' '):'—'}</td>
+    </tr>`).join('');
+}
+
+function shiftLabel(val){if(!val)return '—';const s=String(val).trim().toUpperCase();const L={A:'A · Morn',B:'B · Noon',C:'C · Night'};return L[s]||s||'—';}
+
+function goHome(){currentBatch=null;document.getElementById('headerCtx').textContent='Admin';document.getElementById('view-home').style.display='block';document.getElementById('view-dash').style.display='none';window.scrollTo(0,0);}
+
+async function adminUnsealCurrent(){
+  if(!currentBatch)return;
+  if(!confirm(`Unseal batch ${currentBatch.batch_id}? This will re-open it for all departments.`))return;
+  try{await fetch(`/api/batches/${currentBatch.batch_id}/admin-unseal`,{method:'POST'});toast('Batch unsealed ✓','ok');await loadAll();const fresh=allBatchData.find(b=>b.batch_id===currentBatch.batch_id);if(fresh)refreshDashHeader(fresh);}
+  catch(e){toast('Server error','err');}
+}
+
+function openBatchModal(){['nbId','nbColor','nbQty'].forEach(id=>document.getElementById(id).value='');document.getElementById('batchModal').classList.add('open');setTimeout(()=>document.getElementById('nbId').focus(),100);}
+function closeBatchModal(){document.getElementById('batchModal').classList.remove('open');}
+async function createBatch(){
+  const batch_id=document.getElementById('nbId').value.trim().toUpperCase();
+  const color=document.getElementById('nbColor').value.trim();
+  const target_qty=parseInt(document.getElementById('nbQty').value)||0;
+  if(!batch_id){toast('Batch ID required','err');return;}
+  try{
+    const res=await fetch(`${API}/api/batches`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({batch_id,color,target_qty})});
+    if(res.status===409){toast('Batch already exists','err');return;}
+    if(!res.ok){const e=await res.json();toast(e.error||'Failed to create','err');return;}
+    toast('Batch created ✓','ok'); closeBatchModal(); loadAll();
+  }catch(e){toast('Server error','err');}
+}
+
+function exportCSV(){window.open(`${API}/api/export/csv`,'_blank');}
+function exportCSVBatch(id){if(id)window.open(`${API}/api/export/csv?batch_id=${id}`,'_blank');}
+function exportPackingBatch(id){if(id)window.open(`${API}/api/export/packing-csv?batch_id=${id}`,'_blank');}
+
+let toastTimer;
+function toast(msg,type='ok'){const el=document.getElementById('toast');el.textContent=msg;el.className=`show ${type}`;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className='',3200);}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeBatchModal();
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&document.getElementById('batchModal').classList.contains('open'))createBatch();
+  if(e.key==='Backspace'&&document.getElementById('view-dash').style.display==='block'&&!e.target.matches('input,select,textarea'))goHome();
+});
+document.getElementById('batchModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeBatchModal();});
+
+setInterval(loadAll,30000);
+loadAll();
+</script>
+</body>
+</html>

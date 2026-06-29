@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Production — Capsule Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f4f1eb;--surface:#fff;--surface2:#f0ede6;--border:#d8d2c8;--accent:#1a3de4;--danger:#dc2626;--warn:#d97706;--green:#15803d;--text:#1a1a1a;--muted:#8a8070;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
+  header{background:var(--text);color:#fff;padding:0 28px;height:52px;display:flex;align-items:center;gap:14px;}
+  .logo{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.08em;}
+  .dept-tag{background:var(--accent);color:#fff;font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 10px;border-radius:2px;letter-spacing:.08em;text-transform:uppercase;}
+  .time-display{margin-left:auto;font-family:var(--mono);font-size:12px;color:#888;}
+  main{padding:28px;max-width:900px;margin:0 auto;}
+  .page-title{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:20px;}
+  .batch-bar{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .batch-bar label{font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:nowrap;}
+  .batch-bar select{flex:1;min-width:200px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:8px 12px;border-radius:4px;outline:none;cursor:pointer;}
+  .batch-bar select:focus{border-color:var(--accent);}
+  .btn{font-family:var(--mono);font-size:11px;font-weight:600;padding:9px 18px;border-radius:4px;border:none;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;transition:all .15s;white-space:nowrap;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:#0f2db5;}
+  .btn-dark{background:var(--text);color:#fff;}
+  .btn-dark:hover{background:#333;}
+  .btn-outline{background:none;border:1px solid var(--border);color:var(--muted);}
+  .btn-outline:hover{border-color:var(--text);color:var(--text);}
+  .btn-warn{background:none;border:1px solid var(--warn);color:var(--warn);}
+  .btn-warn:hover{background:var(--warn);color:#fff;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .batch-banner{border-radius:6px;padding:14px 18px;margin-bottom:18px;display:none;align-items:center;gap:14px;font-family:var(--mono);font-size:12px;}
+  .batch-banner.open{display:flex;background:#f0fdf4;border:1px solid #86efac;color:var(--green);}
+  .batch-banner.closed{display:flex;background:#fff7ed;border:1px solid #fdba74;color:var(--warn);}
+  .batch-banner strong{font-weight:700;}
+  .bb-actions{margin-left:auto;display:flex;gap:8px;}
+  .stats-strip{display:none;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:20px;}
+  .stat-box{background:var(--surface);padding:14px 18px;text-align:center;}
+  .stat-box .sv{font-family:var(--mono);font-size:22px;font-weight:600;color:var(--text);line-height:1;margin-bottom:4px;}
+  .stat-box .sv.blue{color:var(--accent);}.stat-box .sv.green{color:var(--green);}
+  .stat-box .sl{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+  .form-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:22px 24px;margin-bottom:20px;}
+  .form-card h3{font-family:var(--mono);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+  .form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;}
+  .form-group label{display:block;font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px;}
+  .form-group input,.form-group select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:9px 12px;border-radius:4px;outline:none;transition:border-color .15s;}
+  .form-group input:focus,.form-group select:focus{border-color:var(--accent);background:#fff;}
+  .form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:4px;}
+  .table-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+  .table-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .table-header h3{font-family:var(--mono);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);}
+  .count-badge{background:var(--accent);color:#fff;font-family:var(--mono);font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;}
+  table{width:100%;border-collapse:collapse;}
+  thead th{font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);background:var(--surface2);}
+  tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+  tbody tr:last-child{border-bottom:none;}
+  tbody tr:hover{background:var(--surface2);}
+  tbody td{padding:11px 16px;font-family:var(--mono);font-size:12px;color:var(--text);}
+  td.muted{color:var(--muted);}
+  .stage-tag{display:inline-block;padding:2px 8px;border-radius:3px;font-size:10px;font-family:var(--mono);font-weight:600;text-transform:uppercase;letter-spacing:.04em;background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9;}
+  .empty{text-align:center;padding:40px 20px;color:var(--muted);font-family:var(--mono);font-size:12px;}
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:28px;width:440px;max-width:95vw;}
+  .modal h3{font-family:var(--mono);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:14px;}
+  .modal p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:6px;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+  .form-group{margin-bottom:0;}
+  #nb-id-err{font-family:var(--mono);font-size:11px;color:#dc2626;margin-top:4px;display:none;}
+  #toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:#fff;font-family:var(--mono);font-size:12px;padding:11px 18px;border-radius:5px;transform:translateY(60px);opacity:0;transition:all .2s;z-index:999;}
+  #toast.show{transform:translateY(0);opacity:1;}
+  #toast.ok{background:#1b5e20;}
+  #toast.err{background:#b71c1c;}
+  #toast.warn{background:#92400e;}
+  .closed-notice,.sealed-notice{border-radius:6px;padding:14px 18px;margin-bottom:20px;font-family:var(--mono);font-size:12px;display:none;}
+  .closed-notice{background:#fff7ed;border:1px solid #fdba74;color:var(--warn);}
+  .sealed-notice{background:#f0fdf4;border:1px solid #86efac;color:#15803d;}
+  @media(max-width:600px){.form-row{grid-template-columns:1fr;}.stats-strip{grid-template-columns:1fr 1fr;}}
+  .machine-screen{position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;}
+  .machine-screen h2{font-family:var(--mono);font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);}
+  .machine-cards{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;}
+  .mc-card{background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:36px 48px;cursor:pointer;text-align:center;transition:all .18s;min-width:160px;}
+  .mc-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 24px rgba(26,61,228,.12);}
+  .mc-card .mc-num{font-family:var(--mono);font-size:40px;font-weight:600;color:var(--accent);line-height:1;}
+  .mc-card .mc-label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:8px;}
+  .machine-tag{background:var(--accent);color:#fff;font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 10px;border-radius:2px;letter-spacing:.08em;margin-left:6px;cursor:pointer;}
+  .machine-tag:hover{background:#0f2db5;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">CAPSULE TRACKER</div>
+  <span class="dept-tag">Production</span>
+  <span id="machineHeaderTag" class="machine-tag" onclick="switchMachine()" style="display:none;"></span>
+  <div class="time-display" id="clock"></div>
+</header>
+
+<div class="machine-screen" id="machineScreen">
+  <h2>Production — Select Machine</h2>
+  <div class="machine-cards">
+    <div class="mc-card" onclick="selectMachine('MC1')"><div class="mc-num">MC1</div><div class="mc-label">Machine 1</div></div>
+    <div class="mc-card" onclick="selectMachine('MC2')"><div class="mc-num">MC2</div><div class="mc-label">Machine 2</div></div>
+    <div class="mc-card" onclick="selectMachine('MC3')"><div class="mc-num">MC3</div><div class="mc-label">Machine 3</div></div>
+  </div>
+</div>
+
+<main>
+  <div class="page-title" id="pageTitle">Production Department — Batch &amp; Bag Entry</div>
+
+  <div class="batch-bar">
+    <label>Active Batch:</label>
+    <select id="batchSelect" onchange="onBatchChange()">
+      <option value="">— Select a batch —</option>
+    </select>
+    <button class="btn btn-dark" onclick="openNewBatch()">+ New Batch</button>
+  </div>
+
+  <div class="batch-banner" id="batchBanner">
+    <div>
+      Batch <strong id="bb-id">—</strong> &nbsp;|&nbsp;
+      Color: <strong id="bb-color">—</strong> &nbsp;|&nbsp;
+      Status: <strong id="bb-status">—</strong> &nbsp;|&nbsp;
+      Machine: <strong id="bb-machine">—</strong>
+    </div>
+    <div class="bb-actions">
+      <button class="btn btn-warn" id="deptCompleteBtn" onclick="confirmDeptComplete()">✓ Mark Production Complete</button>
+      <button class="btn btn-outline" id="deptReopenBtn" onclick="deptReopenBatch()" style="display:none;">↩ Re-open Production</button>
+    </div>
+  </div>
+
+  <div class="stats-strip" id="statsStrip">
+    <div class="stat-box"><div class="sv blue" id="st-total">0</div><div class="sl">Bags Added</div></div>
+    <div class="stat-box"><div class="sv" id="st-target">—</div><div class="sl">Target (Lakhs)</div></div>
+    <div class="stat-box"><div class="sv" id="st-color">—</div><div class="sl">Color</div></div>
+    <div class="stat-box"><div class="sv green" id="st-progress">0%</div><div class="sl">Progress</div></div>
+  </div>
+
+  <div class="form-card" id="bagForm" style="display:none;">
+    <h3>Add New Bag to Batch</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Bag ID <span style="color:var(--muted);font-weight:400;">(e.g. A/1, B/21)</span></label>
+        <input type="text" id="bagId" placeholder="e.g. A/1" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Shift</label>
+        <select id="shiftSelect">
+          <option value="">— Select Shift —</option>
+          <option value="A">A — Morning</option>
+          <option value="B">B — Noon</option>
+          <option value="C">C — Night</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="weightProd" placeholder="e.g. 14.5" step="0.001" min="0">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="clearForm()">Clear</button>
+      <button class="btn btn-primary" id="addBagBtn" onclick="addBag()">Add Bag</button>
+    </div>
+  </div>
+
+  <div class="closed-notice" id="closedNotice">✓ Production marked <strong>complete</strong> for this batch. No new bags can be added.</div>
+  <div class="sealed-notice" id="sealedNotice">🔒 This batch is <strong>SEALED</strong> — all departments have completed it. Contact admin to make changes.</div>
+
+  <div class="table-card" id="bagTable" style="display:none;">
+    <div class="table-header">
+      <h3>Bags in Batch</h3>
+      <span class="count-badge" id="bagCount">0</span>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Bag ID</th><th>Shift</th><th>Weight</th><th>Stage</th><th>Added</th></tr></thead>
+      <tbody id="bagTbody"></tbody>
+    </table>
+  </div>
+</main>
+
+<!-- New Batch Modal -->
+<div class="modal-overlay" id="newBatchModal">
+  <div class="modal">
+    <h3>Create New Batch</h3>
+    <p id="nb-machine-hint" style="font-family:var(--mono);font-size:12px;color:var(--accent);background:rgba(26,61,228,.06);padding:8px 12px;border-radius:6px;margin-bottom:14px;"></p>
+    <div style="display:grid;gap:14px;">
+      <div class="form-group">
+        <label>Batch No.</label>
+        <input type="text" id="nb-id" placeholder="e.g. UCM10980925" autocomplete="off" oninput="validateBatchIdInput()" style="text-transform:uppercase;">
+        <div id="nb-id-err"></div>
+      </div>
+      <div class="form-group">
+        <label>Capsule Color / Code</label>
+        <input type="text" id="nb-color" placeholder="e.g. Red, Green">
+      </div>
+      <div class="form-group">
+        <label>Total Capsules Target (in Lakhs) <span style="color:var(--muted);font-weight:400;">(Optional — set later if needed)</span></label>
+        <input type="number" id="nb-qty" placeholder="e.g. 5 lakhs" min="0" step="0.1">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeNewBatch()">Cancel</button>
+      <button class="btn btn-primary" onclick="createBatch()">Create Batch</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dept Complete Confirm -->
+<div class="modal-overlay" id="closeConfirmModal">
+  <div class="modal">
+    <h3>Mark Production Complete?</h3>
+    <p>This marks the <strong>Production</strong> stage as done for batch <strong id="confirm-batch-id">—</strong>.</p>
+    <p style="margin-top:8px;">No new bags can be added after this. When ALL departments complete, the batch will be automatically sealed.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="document.getElementById('closeConfirmModal').classList.remove('open')">Cancel</button>
+      <button class="btn btn-warn" onclick="deptCloseBatch()">Yes, Mark Complete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+const API = ''; let currentBatch = null; let bags = []; let allBatchIds = []; let activeMachine = '';
+function updateClock(){const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+setInterval(updateClock,1000);updateClock();
+
+function machineFromBatchId(batchId){if(!batchId)return null;const b=batchId.toUpperCase();if(b.startsWith('UCM')&&b.length>3&&['1','2','3'].includes(b[3]))return 'MC'+b[3];return null;}
+function activeMachineDigit(){return activeMachine?activeMachine.replace('MC',''):null;}
+function validateBatchIdForMachine(batchId){
+  const b=(batchId||'').toUpperCase();
+  if(!b.startsWith('UCM'))return 'Batch ID must start with UCM';
+  if(!['1','2','3'].includes(b[3]))return 'Character after UCM must be 1, 2 or 3';
+  const parsed=machineFromBatchId(b);
+  if(parsed!==activeMachine)return `This batch (${parsed}) cannot be entered on ${activeMachine}. Must start with UCM${activeMachineDigit()}.`;
+  return null;
+}
+
+function selectMachine(mc){
+  activeMachine=mc; sessionStorage.setItem('prod_machine',mc);
+  document.getElementById('machineScreen').style.display='none';
+  const tag=document.getElementById('machineHeaderTag'); tag.textContent=mc; tag.style.display='inline-block';
+  document.getElementById('pageTitle').textContent=`Production Department — ${mc} — Batch & Bag Entry`;
+  loadBatches();
+}
+function switchMachine(){
+  activeMachine=''; sessionStorage.removeItem('prod_machine');
+  document.getElementById('machineScreen').style.display='flex';
+  document.getElementById('machineHeaderTag').style.display='none';
+  currentBatch=null; document.getElementById('statsStrip').style.display='none';
+  document.getElementById('bagForm').style.display='none'; document.getElementById('bagTable').style.display='none';
+  document.getElementById('batchBanner').className='batch-banner';
+}
+
+async function loadBatches(){
+  if(!activeMachine)return;
+  try{
+    const res=await fetch(`${API}/api/batches?machine=${activeMachine}`); const batches=await res.json();
+    allBatchIds=batches.map(b=>b.batch_id);
+    const sel=document.getElementById('batchSelect'); const cur=sel.value;
+    sel.innerHTML='<option value="">— Select a batch —</option>';
+    batches.forEach(b=>{const opt=document.createElement('option');opt.value=b.batch_id;
+      opt.textContent=`${b.batch_id}  —  ${b.color||'No color'}  ${b.status==='sealed'?'[SEALED]':b.dept_closed_production?'[PROD DONE]':''}`;
+      if(b.batch_id===cur)opt.selected=true; sel.appendChild(opt);});
+    if(cur&&allBatchIds.includes(cur))onBatchChange(); else if(cur)sel.value='';
+  }catch(e){toast('Cannot reach server','err');}
+}
+
+async function onBatchChange(){
+  const batchId=document.getElementById('batchSelect').value;
+  if(!batchId){currentBatch=null;document.getElementById('statsStrip').style.display='none';document.getElementById('bagForm').style.display='none';document.getElementById('bagTable').style.display='none';document.getElementById('batchBanner').className='batch-banner';document.getElementById('closedNotice').style.display='none';return;}
+  try{
+    const res=await fetch(`${API}/api/batches?machine=${activeMachine}`); const batches=await res.json();
+    currentBatch=batches.find(b=>b.batch_id===batchId);
+    updateBatchBanner();
+    document.getElementById('st-target').textContent=currentBatch?.target_qty||'—';
+    document.getElementById('st-color').textContent=currentBatch?.color||'—';
+    document.getElementById('statsStrip').style.display='grid';
+    document.getElementById('bagTable').style.display='block';
+    loadBags();
+  }catch(e){}
+}
+
+function updateBatchBanner(){
+  if(!currentBatch)return;
+  const sealed=currentBatch.status==='sealed'; const deptDone=currentBatch.dept_closed_production; const canAdd=!deptDone&&!sealed;
+  document.getElementById('bb-id').textContent=currentBatch.batch_id;
+  document.getElementById('bb-color').textContent=currentBatch.color||'—';
+  document.getElementById('bb-status').textContent=sealed?'🔒 Sealed':deptDone?'Production Done':'Open';
+  document.getElementById('bb-machine').textContent=currentBatch.machine||activeMachine||'—';
+  document.getElementById('batchBanner').className=`batch-banner ${sealed||deptDone?'closed':'open'}`;
+  document.getElementById('deptCompleteBtn').style.display=canAdd?'inline-flex':'none';
+  document.getElementById('deptReopenBtn').style.display=(deptDone&&!sealed)?'inline-flex':'none';
+  document.getElementById('bagForm').style.display=canAdd?'block':'none';
+  document.getElementById('closedNotice').style.display=(deptDone&&!sealed)?'block':'none';
+  document.getElementById('sealedNotice').style.display=sealed?'block':'none';
+  document.getElementById('confirm-batch-id').textContent=currentBatch.batch_id;
+}
+
+async function loadBags(){
+  const batchId=document.getElementById('batchSelect').value; if(!batchId)return;
+  try{const res=await fetch(`${API}/api/bags?batch_id=${batchId}&machine=${activeMachine}`);bags=await res.json();renderBags();}catch(e){}
+}
+
+function renderBags(){
+  const tbody=document.getElementById('bagTbody'); document.getElementById('bagCount').textContent=bags.length;
+  document.getElementById('st-total').textContent=bags.length;
+  const target=currentBatch?.target_qty||0; const pct=target>0?Math.round((bags.length/target)*100):0;
+  document.getElementById('st-progress').textContent=target>0?pct+'%':'—';
+  if(!bags.length){tbody.innerHTML='<tr><td colspan="6" class="empty">No bags yet — add the first one above</td></tr>';return;}
+  tbody.innerHTML=bags.map((b,i)=>`
+    <tr>
+      <td class="muted">${bags.length-i}</td>
+      <td><strong>${b.bag_id}</strong></td>
+      <td>${shiftLabel(b.shift)}</td>
+      <td>${b.weight_production!=null?b.weight_production+' kg':'—'}</td>
+      <td><span class="stage-tag">${b.stage}</span></td>
+      <td class="muted">${b.created_at?.slice(11,16)||'—'}</td>
+    </tr>`).join('');
+}
+
+async function addBag(){
+  const batchId=document.getElementById('batchSelect').value;
+  if(!batchId){toast('Select a batch first','err');return;}
+  if(currentBatch?.status==='sealed'||currentBatch?.dept_closed_production){toast('Production is complete — re-open first','err');return;}
+  const bagId=document.getElementById('bagId').value.trim();
+  const shift=document.getElementById('shiftSelect').value;
+  const weight=parseFloat(document.getElementById('weightProd').value);
+  if(!bagId){toast('Bag ID is required','err');return;}
+  const btn=document.getElementById('addBagBtn'); btn.disabled=true; btn.textContent='Saving…';
+  try{
+    const body={batch_id:batchId,bag_id:bagId,machine:activeMachine};
+    if(shift)body.shift=shift;
+    if(!isNaN(weight))body.weight_production=weight;
+    const res=await fetch(`${API}/api/bags`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(res.status===409){toast('Bag ID already exists in this batch','err');return;}
+    if(!res.ok){const e=await res.json();toast(e.error||'Failed to add bag','err');return;}
+    toast('Bag added ✓','ok'); clearForm(); loadBags();
+    document.getElementById('bagId').focus();
+  }catch(e){toast('Server error — is server.py running?','err');}
+  finally{btn.disabled=false;btn.textContent='Add Bag';}
+}
+
+function clearForm(){document.getElementById('bagId').value='';document.getElementById('shiftSelect').value='';document.getElementById('weightProd').value='';}
+
+function openNewBatch(){
+  const digit=activeMachineDigit();
+  document.getElementById('nb-machine-hint').textContent=`${activeMachine}: Batch ID must start with UCM${digit}  (e.g. UCM${digit}0980925)`;
+  ['nb-id','nb-color','nb-qty'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('nb-id-err').style.display='none';
+  document.getElementById('newBatchModal').classList.add('open');
+  setTimeout(()=>document.getElementById('nb-id').focus(),100);
+}
+function closeNewBatch(){document.getElementById('newBatchModal').classList.remove('open');}
+function validateBatchIdInput(){
+  const val=document.getElementById('nb-id').value.trim().toUpperCase();
+  const errEl=document.getElementById('nb-id-err');
+  if(!val){errEl.style.display='none';return;}
+  const err=validateBatchIdForMachine(val);
+  if(err){errEl.textContent='❌ '+err;errEl.style.display='block';}else{errEl.style.display='none';}
+}
+async function createBatch(){
+  const batch_id=document.getElementById('nb-id').value.trim().toUpperCase();
+  const color=document.getElementById('nb-color').value.trim();
+  const target_qty=parseInt(document.getElementById('nb-qty').value)||0;
+  if(!batch_id){toast('Batch No. is required','err');return;}
+  const err=validateBatchIdForMachine(batch_id); if(err){toast(err,'err');return;}
+  if(allBatchIds.includes(batch_id)){toast(`Batch ${batch_id} already exists!`,'err');return;}
+  try{
+    const res=await fetch(`${API}/api/batches`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({batch_id,color,target_qty,machine:activeMachine})});
+    if(res.status===409){toast('Batch already exists','err');return;}
+    if(!res.ok){const e=await res.json();toast(e.error||'Failed to create batch','err');return;}
+    toast('Batch created ✓','ok'); closeNewBatch(); await loadBatches();
+    document.getElementById('batchSelect').value=batch_id; onBatchChange();
+  }catch(e){toast('Server error','err');}
+}
+
+function confirmDeptComplete(){document.getElementById('closeConfirmModal').classList.add('open');}
+async function deptCloseBatch(){
+  if(!currentBatch)return;
+  try{
+    const res=await fetch(`${API}/api/batches/${currentBatch.batch_id}/dept-close`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dept:'production'})});
+    const data=await res.json(); document.getElementById('closeConfirmModal').classList.remove('open');
+    currentBatch=data; if(data.status==='sealed')toast('Batch SEALED — all departments complete! 🔒','ok');
+    else toast('Production marked complete ✓','ok'); updateBatchBanner(); await loadBatches();
+  }catch(e){toast('Server error','err');}
+}
+async function deptReopenBatch(){
+  if(!currentBatch)return;
+  try{const res=await fetch(`${API}/api/batches/${currentBatch.batch_id}/dept-reopen`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dept:'production'})});
+  const data=await res.json();currentBatch=data;toast('Production re-opened ✓','ok');updateBatchBanner();await loadBatches();}catch(e){toast('Server error','err');}
+}
+
+function shiftLabel(val){if(!val)return '—';const s=String(val).trim().toUpperCase();const L={A:'A · Morning',B:'B · Noon',C:'C · Night'};return L[s]||s||'—';}
+let toastTimer;
+function toast(msg,type='ok'){const el=document.getElementById('toast');el.textContent=msg;el.className=`show ${type}`;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className='',3000);}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeNewBatch();document.getElementById('closeConfirmModal').classList.remove('open');}
+if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){if(document.getElementById('newBatchModal').classList.contains('open'))createBatch();else addBag();}});
+document.getElementById('newBatchModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeNewBatch();});
+document.getElementById('closeConfirmModal').addEventListener('click',e=>{if(e.target===e.currentTarget)document.getElementById('closeConfirmModal').classList.remove('open');});
+setInterval(()=>{if(currentBatch)loadBags();},15000);
+(function(){const s=sessionStorage.getItem('prod_machine');if(s)selectMachine(s);})();
+</script>
+</body>
+</html>
